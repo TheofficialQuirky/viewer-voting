@@ -120,7 +120,7 @@ void EventManager::onLevelExit(PlayLayer* pl) {
 void EventManager::showEventBanner(PlayLayer* pl, const std::string& text, EventCategory, bool isWarning) {
     if (!pl) return;
     if (auto old = pl->getChildByID("chaos-banner"_spr)) old->removeFromParent();
-    auto winSize = CCDirector::get()->getWinSize();
+    auto winSize = CCDirector::sharedDirector()->getWinSize();
     auto label = CCLabelBMFont::create(text.c_str(), "goldFont.fnt");
     label->setID("chaos-banner"_spr);
     label->setScale(0.75f);
