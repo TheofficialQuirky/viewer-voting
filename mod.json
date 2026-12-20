@@ -6,17 +6,12 @@
 		"mac": "2.2091",
 		"ios": "2.2091"
 	},
-	"id": "theofficialquirky.taste-the-rainbow",
-	"name": "Taste the Rainbow",
-	"version": "v1.0.1",
+	"id": "theofficialquirky.viewer-voting",
+	"name": "Viewer Voting",
+	"version": "v1.0.0",
 	"developer": "theofficialquirky",
-	"description": "Randomly hue-shifts all UI elements. wowzers",
-	"repository": "https://github.com/theofficialquirky/taste-the-rainbow",
-	"tags": [
-		"joke",
-		"interface",
-		"customization"
-	],
+	"description": "Allows for Youtube livestream integration",
+	"repository": "https://github.com/theofficialquirky/viewer-voting",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3"
 	}
