@@ -8,7 +8,7 @@ void EventManager::registerAllEvents() {
     registerPlayerEvents(allEvents);
     auto always = [](PlayLayer*) { return true; };
     allEvents.push_back({
-        "rotate_camera", "Rotate Camera", EventCategory::Visual, 30.0f, always,
+        "rotate_camera", "Rotate Camera", EventCategory::Visual, 20.0f, always,
         [this](PlayLayer* pl) {
             currentCameraAngle = utils::random::generate(45.0f, 315.0f);
             pl->m_gameState.m_cameraAngle = currentCameraAngle;
@@ -17,7 +17,7 @@ void EventManager::registerAllEvents() {
         [this](PlayLayer* pl) { currentCameraAngle = pl->m_gameState.m_cameraAngle = 0.0f; }
     });
     allEvents.push_back({
-        "drunk_player", "Drunk Player", EventCategory::Visual, 30.0f, always,
+        "drunk_player", "Drunk Player", EventCategory::Visual, 20.0f, always,
         nullptr,
         [](PlayLayer* pl, float dt) {
             static float t = 0.0f;
@@ -32,13 +32,13 @@ void EventManager::registerAllEvents() {
         if (val > 0.0f) pl->m_shaderLayer->m_state.m_bulgeRadius = 0.85f;
     };
     allEvents.push_back({
-        "bulge", "Bulge", EventCategory::Visual, 30.0f, always,
+        "bulge", "Bulge", EventCategory::Visual, 20.0f, always,
         [setBulge](PlayLayer* pl) { setBulge(pl, 0.65f); },
         [setBulge](PlayLayer* pl, float) { setBulge(pl, 0.65f); },
         [setBulge](PlayLayer* pl) { setBulge(pl, 0.0f); }
     });
     allEvents.push_back({
-        "zoom_in", "Zoom In", EventCategory::Visual, 30.0f, always,
+        "zoom_in", "Zoom In", EventCategory::Visual, 20.0f, always,
         [](PlayLayer* pl) { pl->m_gameState.m_cameraZoom = 1.55f; },
         [](PlayLayer* pl, float) { pl->m_gameState.m_cameraZoom = 1.55f; },
         [](PlayLayer* pl) { pl->m_gameState.m_cameraZoom = 1.0f; }
@@ -46,13 +46,14 @@ void EventManager::registerAllEvents() {
 }
 void EventManager::update(PlayLayer* pl, float dt) {
     if (!modEnabled || !pl || pl->m_isPaused) return;
-    if (!activeEvents.empty()) safeModeTriggeredThisAttempt = true;
-    for (auto& active : activeEvents) {
-        if (!active.expiredWaitingForReset && (active.remainingTime -= dt) <= 0.0f) {
-            active.remainingTime = 0.0f;
-            active.expiredWaitingForReset = true;
-        }
+    for (int i = static_cast<int>(activeEvents.size()) - 1; i >= 0; --i) {
+        auto& active = activeEvents[i];
+        active.remainingTime -= dt;
         if (active.event.onUpdate) active.event.onUpdate(pl, dt);
+        if (active.remainingTime <= 0.0f) {
+            if (active.event.onEnd) active.event.onEnd(pl);
+            activeEvents.erase(activeEvents.begin() + i);
+        }
     }
     if (offlineMode) {
         offlineSpawnTimer -= dt;
@@ -89,25 +90,12 @@ void EventManager::activateEvent(PlayLayer* pl, const ChaosEvent& ev) {
     for (auto& active : activeEvents) {
         if (active.event.id == ev.id) {
             active.remainingTime = ev.duration;
-            active.expiredWaitingForReset = false;
             return;
         }
     }
-    activeEvents.push_back({ ev, ev.duration, false });
+    activeEvents.push_back({ ev, ev.duration });
 }
 void EventManager::onAttemptReset(PlayLayer* pl) {
-    std::erase_if(activeEvents, [pl](const auto& active) {
-        if (!active.expiredWaitingForReset) return false;
-        if (active.event.onEnd) active.event.onEnd(pl);
-        return true;
-    });
-    safeModeTriggeredThisAttempt = !activeEvents.empty();
-    for (auto& active : activeEvents) {
-        if (active.event.id == "rotate_camera") pl->m_gameState.m_cameraAngle = currentCameraAngle;
-        else if (active.event.onStart) active.event.onStart(pl);
-    }
-}
-void EventManager::onLevelExit(PlayLayer* pl) {
     for (auto& active : activeEvents) {
         if (active.event.onEnd) active.event.onEnd(pl);
     }
@@ -116,11 +104,18 @@ void EventManager::onLevelExit(PlayLayer* pl) {
     offlineSpawnTimer = 8.0f;
     lastCountdownSecond = -1;
     currentCameraAngle = 0.0f;
+    if (pl) {
+        if (auto oldHud = pl->getChildByID("chaos-timer-hud"_spr)) oldHud->removeFromParent();
+        if (auto oldBanner = pl->getChildByID("chaos-banner"_spr)) oldBanner->removeFromParent();
+    }
+}
+void EventManager::onLevelExit(PlayLayer* pl) {
+    onAttemptReset(pl);
 }
 void EventManager::showEventBanner(PlayLayer* pl, const std::string& text, EventCategory, bool isWarning) {
     if (!pl) return;
     if (auto old = pl->getChildByID("chaos-banner"_spr)) old->removeFromParent();
-    auto winSize = CCDirector::sharedDirector()->getWinSize();
+    auto winSize = CCDirector::get()->getWinSize();
     auto label = CCLabelBMFont::create(text.c_str(), "goldFont.fnt");
     label->setID("chaos-banner"_spr);
     label->setScale(0.75f);
@@ -136,13 +131,13 @@ void EventManager::showEventBanner(PlayLayer* pl, const std::string& text, Event
 void EventManager::updateTimerHUD(PlayLayer* pl) {
     if (!pl) return;
     if (auto old = pl->getChildByID("chaos-timer-hud"_spr)) old->removeFromParent();
+    if (activeEvents.empty()) return;
     auto winSize = CCDirector::get()->getWinSize();
     auto container = CCNode::create();
     container->setID("chaos-timer-hud"_spr);
     pl->addChild(container, 100);
     int row = 0;
     for (const auto& active : activeEvents) {
-        if (active.expiredWaitingForReset) continue;
         float y = (winSize.height - 64.0f) - row++ * 26.0f;
         float progress = std::clamp(active.remainingTime / active.event.duration, 0.0f, 1.0f);
         auto label = CCLabelBMFont::create(active.event.name.c_str(), "bigFont.fnt");
