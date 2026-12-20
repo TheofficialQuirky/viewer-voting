@@ -73,9 +73,10 @@ void EventManager::registerAllEvents() {
         "drunk_player", "Drunk Player", EventCategory::Visual, 25.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer*) {},
-        [](PlayLayer* pl, float) {
+        [](PlayLayer* pl, float dt) {
             if (!pl->m_objectLayer) return;
-            float t = pl->m_levelTime;
+            static float t = 0.0f;
+            t += dt;
             pl->m_objectLayer->setRotation(std::sin(t * 2.2f) * 28.0f);
             pl->m_objectLayer->setScale(1.0f + std::sin(t * 3.0f) * 0.15f);
         },
