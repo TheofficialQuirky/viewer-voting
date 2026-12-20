@@ -4,7 +4,7 @@
 void EventManager::registerAllEvents() {
     allEvents.clear();
     allEvents.push_back({
-        "lower_gravity", "Lower Gravity", EventCategory::Player, 20.0f,
+        "lower_gravity", "Lower Gravity", EventCategory::Player, 15.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
             if (pl->m_player1) pl->m_player1->m_gravityMod = 0.55f;
@@ -17,7 +17,7 @@ void EventManager::registerAllEvents() {
         }
     });
     allEvents.push_back({
-        "higher_gravity", "Higher Gravity", EventCategory::Player, 20.0f,
+        "higher_gravity", "Higher Gravity", EventCategory::Player, 15.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
             if (pl->m_player1) pl->m_player1->m_gravityMod = 1.65f;
@@ -59,36 +59,35 @@ void EventManager::registerAllEvents() {
         }
     });
     allEvents.push_back({
-        "rotate_camera", "Rotate Camera", EventCategory::Visual, 20.0f,
+        "rotate_camera", "Rotate Camera", EventCategory::Visual, 15.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
-            if (pl->m_objectLayer) pl->m_objectLayer->setRotation(180.0f);
+            pl->m_gameState.m_cameraAngle = 180.0f;
         },
-        [](PlayLayer*, float) {},
+        [](PlayLayer* pl, float) {
+            pl->m_gameState.m_cameraAngle = 180.0f;
+        },
         [](PlayLayer* pl) {
-            if (pl->m_objectLayer) pl->m_objectLayer->setRotation(0.0f);
+            pl->m_gameState.m_cameraAngle = 0.0f;
         }
     });
     allEvents.push_back({
-        "drunk_player", "Drunk Player", EventCategory::Visual, 25.0f,
+        "drunk_player", "Drunk Player", EventCategory::Visual, 15.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer*) {},
         [](PlayLayer* pl, float dt) {
-            if (!pl->m_objectLayer) return;
             static float t = 0.0f;
             t += dt;
-            pl->m_objectLayer->setRotation(std::sin(t * 2.2f) * 28.0f);
-            pl->m_objectLayer->setScale(1.0f + std::sin(t * 3.0f) * 0.15f);
+            pl->m_gameState.m_cameraAngle = std::sin(t * 2.2f) * 28.0f;
+            pl->m_gameState.m_cameraZoom = 1.0f + std::sin(t * 3.0f) * 0.15f;
         },
         [](PlayLayer* pl) {
-            if (pl->m_objectLayer) {
-                pl->m_objectLayer->setRotation(0.0f);
-                pl->m_objectLayer->setScale(1.0f);
-            }
+            pl->m_gameState.m_cameraAngle = 0.0f;
+            pl->m_gameState.m_cameraZoom = 1.0f;
         }
     });
     allEvents.push_back({
-        "bulge", "Bulge", EventCategory::Visual, 20.0f,
+        "bulge", "Bulge", EventCategory::Visual, 15.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
             if (pl->m_shaderLayer) {
@@ -104,14 +103,16 @@ void EventManager::registerAllEvents() {
         }
     });
     allEvents.push_back({
-        "zoom_in", "Zoom In", EventCategory::Visual, 20.0f,
+        "zoom_in", "Zoom In", EventCategory::Visual, 15.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
-            if (pl->m_objectLayer) pl->m_objectLayer->setScale(1.55f);
+            pl->m_gameState.m_cameraZoom = 1.55f;
         },
-        [](PlayLayer*, float) {},
+        [](PlayLayer* pl, float) {
+            pl->m_gameState.m_cameraZoom = 1.55f;
+        },
         [](PlayLayer* pl) {
-            if (pl->m_objectLayer) pl->m_objectLayer->setScale(1.0f);
+            pl->m_gameState.m_cameraZoom = 1.0f;
         }
     });
 }
@@ -133,7 +134,7 @@ void EventManager::update(PlayLayer* pl, float dt) {
     if (offlineMode) {
         offlineSpawnTimer -= dt;
         if (offlineSpawnTimer <= 0.0f) {
-            offlineSpawnTimer = offlineSpawnInterval;
+            offlineSpawnTimer = 20.0f;
             triggerRandomOfflineEvent(pl);
         }
     }
