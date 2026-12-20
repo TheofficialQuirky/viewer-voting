@@ -22,6 +22,7 @@ struct ChaosEvent {
 struct ActiveEvent {
     ChaosEvent event;
     float remainingTime;
+    bool expiredWaitingForReset = false;
 };
 class EventManager {
 public:
