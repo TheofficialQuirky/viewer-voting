@@ -5,12 +5,12 @@ void EventManager::registerAllEvents() {
     allEvents.clear();
     allEvents.push_back({
         "lower_gravity", "Lower Gravity", EventCategory::Player, 20.0f,
-        nullptr,
+        [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
             if (pl->m_player1) pl->m_player1->m_gravityMod = 0.55f;
             if (pl->m_player2) pl->m_player2->m_gravityMod = 0.55f;
         },
-        nullptr,
+        [](PlayLayer*, float) {},
         [](PlayLayer* pl) {
             if (pl->m_player1) pl->m_player1->m_gravityMod = 1.0f;
             if (pl->m_player2) pl->m_player2->m_gravityMod = 1.0f;
@@ -18,12 +18,12 @@ void EventManager::registerAllEvents() {
     });
     allEvents.push_back({
         "higher_gravity", "Higher Gravity", EventCategory::Player, 20.0f,
-        nullptr,
+        [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
             if (pl->m_player1) pl->m_player1->m_gravityMod = 1.65f;
             if (pl->m_player2) pl->m_player2->m_gravityMod = 1.65f;
         },
-        nullptr,
+        [](PlayLayer*, float) {},
         [](PlayLayer* pl) {
             if (pl->m_player1) pl->m_player1->m_gravityMod = 1.0f;
             if (pl->m_player2) pl->m_player2->m_gravityMod = 1.0f;
@@ -31,12 +31,12 @@ void EventManager::registerAllEvents() {
     });
     allEvents.push_back({
         "flip_gravity", "Flip Gravity", EventCategory::Player, 15.0f,
-        nullptr,
+        [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
             if (pl->m_player1) pl->m_player1->flipGravity(!pl->m_player1->m_isUpsideDown, true);
             if (pl->m_player2) pl->m_player2->flipGravity(!pl->m_player2->m_isUpsideDown, true);
         },
-        nullptr,
+        [](PlayLayer*, float) {},
         [](PlayLayer* pl) {
             if (pl->m_player1) pl->m_player1->flipGravity(!pl->m_player1->m_isUpsideDown, true);
             if (pl->m_player2) pl->m_player2->flipGravity(!pl->m_player2->m_isUpsideDown, true);
@@ -44,7 +44,7 @@ void EventManager::registerAllEvents() {
     });
     allEvents.push_back({
         "hide_player", "Hide Player", EventCategory::Player, 15.0f,
-        nullptr,
+        [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
             if (pl->m_player1) pl->m_player1->setVisible(false);
             if (pl->m_player2) pl->m_player2->setVisible(false);
@@ -60,19 +60,19 @@ void EventManager::registerAllEvents() {
     });
     allEvents.push_back({
         "rotate_camera", "Rotate Camera", EventCategory::Visual, 20.0f,
-        nullptr,
+        [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
             if (pl->m_objectLayer) pl->m_objectLayer->setRotation(180.0f);
         },
-        nullptr,
+        [](PlayLayer*, float) {},
         [](PlayLayer* pl) {
             if (pl->m_objectLayer) pl->m_objectLayer->setRotation(0.0f);
         }
     });
     allEvents.push_back({
         "drunk_player", "Drunk Player", EventCategory::Visual, 25.0f,
-        nullptr,
-        nullptr,
+        [](PlayLayer*) { return true; },
+        [](PlayLayer*) {},
         [](PlayLayer* pl, float) {
             if (!pl->m_objectLayer) return;
             float t = pl->m_levelTime;
@@ -88,39 +88,31 @@ void EventManager::registerAllEvents() {
     });
     allEvents.push_back({
         "bulge", "Bulge", EventCategory::Visual, 20.0f,
-        nullptr,
+        [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
             if (pl->m_shaderLayer) {
                 pl->m_shaderLayer->m_state.m_bulgeValue = 0.65f;
                 pl->m_shaderLayer->m_state.m_bulgeRadius = 0.85f;
-                pl->m_shaderLayer->updateEffectOffsets();
+                pl->m_shaderLayer->updateEffectOffsets({ 0.0f, 0.0f });
             }
         },
-        nullptr,
+        [](PlayLayer*, float) {},
         [](PlayLayer* pl) {
             if (pl->m_shaderLayer) {
                 pl->m_shaderLayer->m_state.m_bulgeValue = 0.0f;
-                pl->m_shaderLayer->updateEffectOffsets();
+                pl->m_shaderLayer->updateEffectOffsets({ 0.0f, 0.0f });
             }
         }
     });
     allEvents.push_back({
-        "split_screen", "Split Screen", EventCategory::Visual, 20.0f,
-        nullptr,
+        "zoom_in", "Zoom In", EventCategory::Visual, 20.0f,
+        [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
-            if (pl->m_shaderLayer) {
-                pl->m_shaderLayer->m_state.m_splitX = 2.0f;
-                pl->m_shaderLayer->m_state.m_splitY = 2.0f;
-                pl->m_shaderLayer->updateEffectOffsets();
-            }
+            if (pl->m_objectLayer) pl->m_objectLayer->setScale(1.55f);
         },
-        nullptr,
+        [](PlayLayer*, float) {},
         [](PlayLayer* pl) {
-            if (pl->m_shaderLayer) {
-                pl->m_shaderLayer->m_state.m_splitX = 1.0f;
-                pl->m_shaderLayer->m_state.m_splitY = 1.0f;
-                pl->m_shaderLayer->updateEffectOffsets();
-            }
+            if (pl->m_objectLayer) pl->m_objectLayer->setScale(1.0f);
         }
     });
 }
