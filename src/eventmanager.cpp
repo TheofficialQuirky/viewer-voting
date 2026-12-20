@@ -92,11 +92,9 @@ void EventManager::registerAllEvents() {
             static float t = 0.0f;
             t += dt;
             pl->m_gameState.m_cameraAngle = std::sin(t * 2.2f) * 28.0f;
-            pl->m_gameState.m_cameraZoom = 1.0f + std::sin(t * 3.0f) * 0.15f;
         },
         [](PlayLayer* pl) {
             pl->m_gameState.m_cameraAngle = 0.0f;
-            pl->m_gameState.m_cameraZoom = 1.0f;
         }
     });
     allEvents.push_back({
@@ -237,10 +235,6 @@ void EventManager::showEventBanner(PlayLayer* pl, const std::string& text, Event
     label->setID("chaos-banner"_spr);
     label->setScale(0.75f);
     label->setPosition({ winSize.width / 2.0f, winSize.height - 35.0f });
-    if (isWarning) label->setColor({ 255, 255, 255 });
-    else if (cat == EventCategory::Player) label->setColor({ 255, 100, 100 });
-    else if (cat == EventCategory::Gameplay) label->setColor({ 255, 220, 80 });
-    else label->setColor({ 120, 220, 255 });
     pl->addChild(label, 100);
     if (isWarning) {
         label->runAction(CCSequence::create(
@@ -293,9 +287,6 @@ void EventManager::updateTimerHUD(PlayLayer* pl) {
                 bar->setTextureRect({ 0.0f, 0.0f, fullWidth * progress, fullHeight });
                 bar->setAnchorPoint({ 0.0f, 0.5f });
                 bar->setPosition({ 2.0f, groove->getContentSize().height / 2.0f });
-                if (active.event.category == EventCategory::Player) bar->setColor({ 255, 100, 100 });
-                else if (active.event.category == EventCategory::Gameplay) bar->setColor({ 255, 220, 80 });
-                else bar->setColor({ 120, 220, 255 });
                 groove->addChild(bar, -1);
             }
             container->addChild(groove);
