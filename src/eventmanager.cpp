@@ -100,6 +100,10 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
         if (active.event.onEnd) active.event.onEnd(pl);
     }
     activeEvents.clear();
+    for (auto* obj : spawnedObjects) {
+        if (obj && pl) pl->removeObject(obj, false);
+    }
+    spawnedObjects.clear();
     safeModeTriggeredThisAttempt = false;
     offlineSpawnTimer = 8.0f;
     lastCountdownSecond = -1;
