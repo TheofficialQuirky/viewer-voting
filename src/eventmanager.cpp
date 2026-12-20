@@ -1,4 +1,5 @@
 #include "eventmanager.hpp"
+#include "playerevents.hpp"
 #include <random>
 #include <cmath>
 static std::mt19937& getRng() {
@@ -7,67 +8,7 @@ static std::mt19937& getRng() {
 }
 void EventManager::registerAllEvents() {
     allEvents.clear();
-    allEvents.push_back({
-        "lower_gravity", "Lower Gravity", EventCategory::Player, 30.0f,
-        [](PlayLayer*) { return true; },
-        [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = 0.72f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = 0.72f;
-        },
-        [](PlayLayer* pl, float) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = 0.72f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = 0.72f;
-        },
-        [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = 1.0f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = 1.0f;
-        }
-    });
-    allEvents.push_back({
-        "higher_gravity", "Higher Gravity", EventCategory::Player, 30.0f,
-        [](PlayLayer*) { return true; },
-        [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = 1.35f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = 1.35f;
-        },
-        [](PlayLayer* pl, float) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = 1.35f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = 1.35f;
-        },
-        [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = 1.0f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = 1.0f;
-        }
-    });
-    allEvents.push_back({
-        "flip_gravity", "Flip Gravity", EventCategory::Player, 30.0f,
-        [](PlayLayer*) { return true; },
-        [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->flipGravity(!pl->m_player1->m_isUpsideDown, true);
-            if (pl->m_player2) pl->m_player2->flipGravity(!pl->m_player2->m_isUpsideDown, true);
-        },
-        [](PlayLayer*, float) {},
-        [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->flipGravity(!pl->m_player1->m_isUpsideDown, true);
-            if (pl->m_player2) pl->m_player2->flipGravity(!pl->m_player2->m_isUpsideDown, true);
-        }
-    });
-    allEvents.push_back({
-        "hide_player", "Hide Player", EventCategory::Player, 30.0f,
-        [](PlayLayer*) { return true; },
-        [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->setVisible(false);
-            if (pl->m_player2) pl->m_player2->setVisible(false);
-        },
-        [](PlayLayer* pl, float) {
-            if (pl->m_player1) pl->m_player1->setVisible(false);
-            if (pl->m_player2) pl->m_player2->setVisible(false);
-        },
-        [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->setVisible(true);
-            if (pl->m_player2) pl->m_player2->setVisible(true);
-        }
-    });
+    registerPlayerEvents(allEvents);
     allEvents.push_back({
         "rotate_camera", "Rotate Camera", EventCategory::Visual, 30.0f,
         [](PlayLayer*) { return true; },
