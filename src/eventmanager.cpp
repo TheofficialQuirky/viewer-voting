@@ -94,14 +94,12 @@ void EventManager::registerAllEvents() {
             if (pl->m_shaderLayer) {
                 pl->m_shaderLayer->m_state.m_bulgeValue = 0.65f;
                 pl->m_shaderLayer->m_state.m_bulgeRadius = 0.85f;
-                pl->m_shaderLayer->updateEffectOffsets({ 0.0f, 0.0f });
             }
         },
         [](PlayLayer*, float) {},
         [](PlayLayer* pl) {
             if (pl->m_shaderLayer) {
                 pl->m_shaderLayer->m_state.m_bulgeValue = 0.0f;
-                pl->m_shaderLayer->updateEffectOffsets({ 0.0f, 0.0f });
             }
         }
     });
