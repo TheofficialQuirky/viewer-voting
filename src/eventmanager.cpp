@@ -101,7 +101,10 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
     }
     activeEvents.clear();
     for (auto* obj : spawnedObjects) {
-        if (obj && pl) pl->removeObject(obj, false);
+        if (obj) {
+            obj->removeFromParent();
+            if (pl && pl->m_objects) pl->m_objects->removeObject(obj);
+        }
     }
     spawnedObjects.clear();
     safeModeTriggeredThisAttempt = false;
