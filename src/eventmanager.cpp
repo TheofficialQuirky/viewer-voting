@@ -102,11 +102,10 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
     activeEvents.clear();
     for (auto* obj : spawnedObjects) {
         if (obj) {
-            obj->removeFromParent();
-            if (pl && pl->m_objects) pl->m_objects->removeObject(obj);
+            obj->setVisible(false);
+            obj->setPosition({ -9999.0f, -9999.0f });
         }
     }
-    spawnedObjects.clear();
     safeModeTriggeredThisAttempt = false;
     offlineSpawnTimer = 8.0f;
     lastCountdownSecond = -1;
@@ -117,6 +116,7 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
     }
 }
 void EventManager::onLevelExit(PlayLayer* pl) {
+    spawnedObjects.clear();
     onAttemptReset(pl);
 }
 void EventManager::showEventBanner(PlayLayer* pl, const std::string& text, EventCategory, bool isWarning) {
