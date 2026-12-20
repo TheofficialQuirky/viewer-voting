@@ -22,7 +22,6 @@ struct ChaosEvent {
 struct ActiveEvent {
     ChaosEvent event;
     float remainingTime;
-    bool expiredWaitingForReset = false;
 };
 class EventManager {
 public:
@@ -37,7 +36,6 @@ public:
     float offlineSpawnInterval = 20.0f;
     int lastCountdownSecond = -1;
     float currentCameraAngle = 0.0f;
-    float drunkTimer = 0.0f;
     std::vector<ChaosEvent> allEvents;
     std::vector<ActiveEvent> activeEvents;
     std::string lastEventId = "";
@@ -51,6 +49,5 @@ public:
     void onAttemptReset(PlayLayer* pl);
     void onLevelExit(PlayLayer* pl);
     void showEventBanner(PlayLayer* pl, const std::string& text, EventCategory cat, bool isWarning = false);
-    CCNode* createTimerRow(const std::string& name);
     void updateTimerHUD(PlayLayer* pl);
 };
