@@ -33,7 +33,8 @@ public:
     bool offlineMode = true;
     bool safeModeTriggeredThisAttempt = false;
     float offlineSpawnTimer = 10.0f;
-    float offlineSpawnInterval = 18.0f;
+    float offlineSpawnInterval = 20.0f;
+    int lastCountdownSecond = -1;
     std::vector<ChaosEvent> allEvents;
     std::vector<ActiveEvent> activeEvents;
     std::string lastEventId = "";
@@ -45,5 +46,5 @@ public:
     void triggerRandomOfflineEvent(PlayLayer* pl);
     void activateEvent(PlayLayer* pl, const ChaosEvent& ev);
     void onAttemptReset(PlayLayer* pl);
-    void showEventBanner(PlayLayer* pl, const std::string& text, EventCategory cat);
+    void showEventBanner(PlayLayer* pl, const std::string& text, EventCategory cat, bool isWarning = false);
 };
