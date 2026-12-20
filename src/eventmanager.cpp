@@ -1,36 +1,46 @@
 #include "eventmanager.hpp"
 #include <random>
 #include <cmath>
+static std::mt19937& getRng() {
+    static std::mt19937 rng(std::random_device{}());
+    return rng;
+}
 void EventManager::registerAllEvents() {
     allEvents.clear();
     allEvents.push_back({
-        "lower_gravity", "Lower Gravity", EventCategory::Player, 15.0f,
+        "lower_gravity", "Lower Gravity", EventCategory::Player, 30.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = 0.55f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = 0.55f;
+            if (pl->m_player1) pl->m_player1->m_gravityMod = 0.72f;
+            if (pl->m_player2) pl->m_player2->m_gravityMod = 0.72f;
         },
-        [](PlayLayer*, float) {},
+        [](PlayLayer* pl, float) {
+            if (pl->m_player1) pl->m_player1->m_gravityMod = 0.72f;
+            if (pl->m_player2) pl->m_player2->m_gravityMod = 0.72f;
+        },
         [](PlayLayer* pl) {
             if (pl->m_player1) pl->m_player1->m_gravityMod = 1.0f;
             if (pl->m_player2) pl->m_player2->m_gravityMod = 1.0f;
         }
     });
     allEvents.push_back({
-        "higher_gravity", "Higher Gravity", EventCategory::Player, 15.0f,
+        "higher_gravity", "Higher Gravity", EventCategory::Player, 30.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = 1.65f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = 1.65f;
+            if (pl->m_player1) pl->m_player1->m_gravityMod = 1.35f;
+            if (pl->m_player2) pl->m_player2->m_gravityMod = 1.35f;
         },
-        [](PlayLayer*, float) {},
+        [](PlayLayer* pl, float) {
+            if (pl->m_player1) pl->m_player1->m_gravityMod = 1.35f;
+            if (pl->m_player2) pl->m_player2->m_gravityMod = 1.35f;
+        },
         [](PlayLayer* pl) {
             if (pl->m_player1) pl->m_player1->m_gravityMod = 1.0f;
             if (pl->m_player2) pl->m_player2->m_gravityMod = 1.0f;
         }
     });
     allEvents.push_back({
-        "flip_gravity", "Flip Gravity", EventCategory::Player, 15.0f,
+        "flip_gravity", "Flip Gravity", EventCategory::Player, 30.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
             if (pl->m_player1) pl->m_player1->flipGravity(!pl->m_player1->m_isUpsideDown, true);
@@ -43,7 +53,7 @@ void EventManager::registerAllEvents() {
         }
     });
     allEvents.push_back({
-        "hide_player", "Hide Player", EventCategory::Player, 15.0f,
+        "hide_player", "Hide Player", EventCategory::Player, 30.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
             if (pl->m_player1) pl->m_player1->setVisible(false);
@@ -59,20 +69,23 @@ void EventManager::registerAllEvents() {
         }
     });
     allEvents.push_back({
-        "rotate_camera", "Rotate Camera", EventCategory::Visual, 15.0f,
+        "rotate_camera", "Rotate Camera", EventCategory::Visual, 30.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
-            pl->m_gameState.m_cameraAngle = 180.0f;
+            std::uniform_real_distribution<float> dist(45.0f, 315.0f);
+            EventManager::get().currentCameraAngle = dist(getRng());
+            pl->m_gameState.m_cameraAngle = EventManager::get().currentCameraAngle;
         },
         [](PlayLayer* pl, float) {
-            pl->m_gameState.m_cameraAngle = 180.0f;
+            pl->m_gameState.m_cameraAngle = EventManager::get().currentCameraAngle;
         },
         [](PlayLayer* pl) {
+            EventManager::get().currentCameraAngle = 0.0f;
             pl->m_gameState.m_cameraAngle = 0.0f;
         }
     });
     allEvents.push_back({
-        "drunk_player", "Drunk Player", EventCategory::Visual, 15.0f,
+        "drunk_player", "Drunk Player", EventCategory::Visual, 30.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer*) {},
         [](PlayLayer* pl, float dt) {
@@ -87,7 +100,7 @@ void EventManager::registerAllEvents() {
         }
     });
     allEvents.push_back({
-        "bulge", "Bulge", EventCategory::Visual, 15.0f,
+        "bulge", "Bulge", EventCategory::Visual, 30.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
             if (pl->m_shaderLayer) {
@@ -95,7 +108,12 @@ void EventManager::registerAllEvents() {
                 pl->m_shaderLayer->m_state.m_bulgeRadius = 0.85f;
             }
         },
-        [](PlayLayer*, float) {},
+        [](PlayLayer* pl, float) {
+            if (pl->m_shaderLayer) {
+                pl->m_shaderLayer->m_state.m_bulgeValue = 0.65f;
+                pl->m_shaderLayer->m_state.m_bulgeRadius = 0.85f;
+            }
+        },
         [](PlayLayer* pl) {
             if (pl->m_shaderLayer) {
                 pl->m_shaderLayer->m_state.m_bulgeValue = 0.0f;
@@ -103,7 +121,7 @@ void EventManager::registerAllEvents() {
         }
     });
     allEvents.push_back({
-        "zoom_in", "Zoom In", EventCategory::Visual, 15.0f,
+        "zoom_in", "Zoom In", EventCategory::Visual, 30.0f,
         [](PlayLayer*) { return true; },
         [](PlayLayer* pl) {
             pl->m_gameState.m_cameraZoom = 1.55f;
@@ -118,6 +136,9 @@ void EventManager::registerAllEvents() {
 }
 void EventManager::update(PlayLayer* pl, float dt) {
     if (!modEnabled || !pl || pl->m_isPaused) return;
+    if (!activeEvents.empty()) {
+        safeModeTriggeredThisAttempt = true;
+    }
     for (int i = static_cast<int>(activeEvents.size()) - 1; i >= 0; --i) {
         auto& active = activeEvents[i];
         active.remainingTime -= dt;
@@ -146,6 +167,7 @@ void EventManager::update(PlayLayer* pl, float dt) {
             triggerRandomOfflineEvent(pl);
         }
     }
+    updateTimerHUD(pl);
 }
 void EventManager::triggerRandomOfflineEvent(PlayLayer* pl) {
     std::vector<ChaosEvent> validPool;
@@ -155,9 +177,8 @@ void EventManager::triggerRandomOfflineEvent(PlayLayer* pl) {
         validPool.push_back(ev);
     }
     if (validPool.empty()) return;
-    static std::mt19937 rng(std::random_device{}());
     std::uniform_int_distribution<size_t> dist(0, validPool.size() - 1);
-    const auto& chosen = validPool[dist(rng)];
+    const auto& chosen = validPool[dist(getRng())];
     activateEvent(pl, chosen);
 }
 void EventManager::activateEvent(PlayLayer* pl, const ChaosEvent& ev) {
@@ -166,6 +187,7 @@ void EventManager::activateEvent(PlayLayer* pl, const ChaosEvent& ev) {
     for (auto& active : activeEvents) {
         if (active.event.id == ev.id) {
             active.remainingTime = ev.duration;
+            if (ev.onStart) ev.onStart(pl);
             showEventBanner(pl, "Event: " + ev.name, ev.category);
             return;
         }
@@ -175,6 +197,17 @@ void EventManager::activateEvent(PlayLayer* pl, const ChaosEvent& ev) {
     showEventBanner(pl, "Event: " + ev.name, ev.category);
 }
 void EventManager::onAttemptReset(PlayLayer* pl) {
+    safeModeTriggeredThisAttempt = !activeEvents.empty();
+    for (auto& active : activeEvents) {
+        if (active.event.onStart && active.event.id != "rotate_camera") {
+            active.event.onStart(pl);
+        }
+        if (active.event.id == "rotate_camera") {
+            pl->m_gameState.m_cameraAngle = currentCameraAngle;
+        }
+    }
+}
+void EventManager::onLevelExit(PlayLayer* pl) {
     for (auto& active : activeEvents) {
         if (active.event.onEnd) {
             active.event.onEnd(pl);
@@ -184,6 +217,7 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
     safeModeTriggeredThisAttempt = false;
     offlineSpawnTimer = 8.0f;
     lastCountdownSecond = -1;
+    currentCameraAngle = 0.0f;
 }
 void EventManager::showEventBanner(PlayLayer* pl, const std::string& text, EventCategory cat, bool isWarning) {
     if (!pl) return;
@@ -194,7 +228,7 @@ void EventManager::showEventBanner(PlayLayer* pl, const std::string& text, Event
     auto label = CCLabelBMFont::create(text.c_str(), "goldFont.fnt");
     label->setID("chaos-banner"_spr);
     label->setScale(0.75f);
-    label->setPosition({ winSize.width / 2.0f, winSize.height - 45.0f });
+    label->setPosition({ winSize.width / 2.0f, winSize.height - 35.0f });
     if (isWarning) label->setColor({ 255, 255, 255 });
     else if (cat == EventCategory::Player) label->setColor({ 255, 100, 100 });
     else if (cat == EventCategory::Gameplay) label->setColor({ 255, 220, 80 });
@@ -216,5 +250,37 @@ void EventManager::showEventBanner(PlayLayer* pl, const std::string& text, Event
             CCRemoveSelf::create(),
             nullptr
         ));
+    }
+}
+void EventManager::updateTimerHUD(PlayLayer* pl) {
+    if (!pl) return;
+    if (auto oldHud = pl->getChildByID("chaos-timer-hud"_spr)) {
+        oldHud->removeFromParent();
+    }
+    if (activeEvents.empty()) return;
+    auto winSize = CCDirector::sharedDirector()->getWinSize();
+    auto container = CCNode::create();
+    container->setID("chaos-timer-hud"_spr);
+    pl->addChild(container, 100);
+    float startY = winSize.height - 62.0f;
+    float barWidth = 140.0f;
+    float barHeight = 6.0f;
+    for (size_t i = 0; i < activeEvents.size(); ++i) {
+        const auto& active = activeEvents[i];
+        float y = startY - static_cast<float>(i) * 24.0f;
+        float progress = std::max(0.0f, std::min(1.0f, active.remainingTime / active.event.duration));
+        auto nameLabel = CCLabelBMFont::create(active.event.name.c_str(), "bigFont.fnt");
+        nameLabel->setScale(0.32f);
+        nameLabel->setPosition({ winSize.width / 2.0f, y + 8.0f });
+        container->addChild(nameLabel);
+        auto bgBar = CCLayerColor::create({ 0, 0, 0, 140 }, barWidth, barHeight);
+        bgBar->setPosition({ winSize.width / 2.0f - barWidth / 2.0f, y - 3.0f });
+        container->addChild(bgBar);
+        ccColor4B fillColor = { 120, 220, 255, 230 };
+        if (active.event.category == EventCategory::Player) fillColor = { 255, 100, 100, 230 };
+        else if (active.event.category == EventCategory::Gameplay) fillColor = { 255, 220, 80, 230 };
+        auto fillBar = CCLayerColor::create(fillColor, barWidth * progress, barHeight);
+        fillBar->setPosition({ winSize.width / 2.0f - barWidth / 2.0f, y - 3.0f });
+        container->addChild(fillBar);
     }
 }
