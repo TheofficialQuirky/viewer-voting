@@ -139,17 +139,16 @@ void EventManager::update(PlayLayer* pl, float dt) {
     if (!activeEvents.empty()) {
         safeModeTriggeredThisAttempt = true;
     }
-    for (int i = static_cast<int>(activeEvents.size()) - 1; i >= 0; --i) {
-        auto& active = activeEvents[i];
-        active.remainingTime -= dt;
+    for (auto& active : activeEvents) {
+        if (!active.expiredWaitingForReset) {
+            active.remainingTime -= dt;
+            if (active.remainingTime <= 0.0f) {
+                active.remainingTime = 0.0f;
+                active.expiredWaitingForReset = true;
+            }
+        }
         if (active.event.onUpdate) {
             active.event.onUpdate(pl, dt);
-        }
-        if (active.remainingTime <= 0.0f) {
-            if (active.event.onEnd) {
-                active.event.onEnd(pl);
-            }
-            activeEvents.erase(activeEvents.begin() + i);
         }
     }
     if (offlineMode) {
@@ -187,16 +186,25 @@ void EventManager::activateEvent(PlayLayer* pl, const ChaosEvent& ev) {
     for (auto& active : activeEvents) {
         if (active.event.id == ev.id) {
             active.remainingTime = ev.duration;
+            active.expiredWaitingForReset = false;
             if (ev.onStart) ev.onStart(pl);
             showEventBanner(pl, "Event: " + ev.name, ev.category);
             return;
         }
     }
     if (ev.onStart) ev.onStart(pl);
-    activeEvents.push_back({ ev, ev.duration });
+    activeEvents.push_back({ ev, ev.duration, false });
     showEventBanner(pl, "Event: " + ev.name, ev.category);
 }
 void EventManager::onAttemptReset(PlayLayer* pl) {
+    for (int i = static_cast<int>(activeEvents.size()) - 1; i >= 0; --i) {
+        if (activeEvents[i].expiredWaitingForReset) {
+            if (activeEvents[i].event.onEnd) {
+                activeEvents[i].event.onEnd(pl);
+            }
+            activeEvents.erase(activeEvents.begin() + i);
+        }
+    }
     safeModeTriggeredThisAttempt = !activeEvents.empty();
     for (auto& active : activeEvents) {
         if (active.event.onStart && active.event.id != "rotate_camera") {
@@ -257,30 +265,40 @@ void EventManager::updateTimerHUD(PlayLayer* pl) {
     if (auto oldHud = pl->getChildByID("chaos-timer-hud"_spr)) {
         oldHud->removeFromParent();
     }
-    if (activeEvents.empty()) return;
     auto winSize = CCDirector::sharedDirector()->getWinSize();
     auto container = CCNode::create();
     container->setID("chaos-timer-hud"_spr);
     pl->addChild(container, 100);
-    float startY = winSize.height - 62.0f;
-    float barWidth = 140.0f;
-    float barHeight = 6.0f;
+    float startY = winSize.height - 64.0f;
+    int visibleIndex = 0;
     for (size_t i = 0; i < activeEvents.size(); ++i) {
         const auto& active = activeEvents[i];
-        float y = startY - static_cast<float>(i) * 24.0f;
+        if (active.expiredWaitingForReset) continue;
+        float y = startY - static_cast<float>(visibleIndex) * 26.0f;
+        visibleIndex++;
         float progress = std::max(0.0f, std::min(1.0f, active.remainingTime / active.event.duration));
         auto nameLabel = CCLabelBMFont::create(active.event.name.c_str(), "bigFont.fnt");
         nameLabel->setScale(0.32f);
-        nameLabel->setPosition({ winSize.width / 2.0f, y + 8.0f });
+        nameLabel->setPosition({ winSize.width / 2.0f, y + 9.0f });
         container->addChild(nameLabel);
-        auto bgBar = CCLayerColor::create({ 0, 0, 0, 140 }, barWidth, barHeight);
-        bgBar->setPosition({ winSize.width / 2.0f - barWidth / 2.0f, y - 3.0f });
-        container->addChild(bgBar);
-        ccColor4B fillColor = { 120, 220, 255, 230 };
-        if (active.event.category == EventCategory::Player) fillColor = { 255, 100, 100, 230 };
-        else if (active.event.category == EventCategory::Gameplay) fillColor = { 255, 220, 80, 230 };
-        auto fillBar = CCLayerColor::create(fillColor, barWidth * progress, barHeight);
-        fillBar->setPosition({ winSize.width / 2.0f - barWidth / 2.0f, y - 3.0f });
-        container->addChild(fillBar);
+        auto groove = CCSprite::create("slidergroove.png");
+        if (groove) {
+            groove->setScaleX(0.75f);
+            groove->setScaleY(0.65f);
+            groove->setPosition({ winSize.width / 2.0f, y - 3.0f });
+            auto bar = CCSprite::create("sliderBar.png");
+            if (bar) {
+                float fullWidth = groove->getContentSize().width - 4.0f;
+                float fullHeight = bar->getContentSize().height;
+                bar->setTextureRect({ 0.0f, 0.0f, fullWidth * progress, fullHeight });
+                bar->setAnchorPoint({ 0.0f, 0.5f });
+                bar->setPosition({ 2.0f, groove->getContentSize().height / 2.0f });
+                if (active.event.category == EventCategory::Player) bar->setColor({ 255, 100, 100 });
+                else if (active.event.category == EventCategory::Gameplay) bar->setColor({ 255, 220, 80 });
+                else bar->setColor({ 120, 220, 255 });
+                groove->addChild(bar, -1);
+            }
+            container->addChild(groove);
+        }
     }
 }
