@@ -63,10 +63,12 @@ void EventManager::activateEvent(PlayLayer* pl, const ChaosEvent& ev) {
     activeEvents.push_back({ ev, ev.duration });
 }
 void EventManager::onAttemptReset(PlayLayer* pl) {
+    isResettingAttempt = true;
     for (auto& active : activeEvents) {
         if (active.event.onEnd) active.event.onEnd(pl);
     }
     activeEvents.clear();
+    isResettingAttempt = false;
     for (auto* obj : spawnedObjects) {
         if (obj) {
             obj->setOpacity(0);
@@ -78,13 +80,15 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
     currentCameraAngle = 0.0f;
     if (pl) {
         if (auto oldHud = pl->getChildByID("chaos-timer-hud"_spr)) oldHud->removeFromParent();
-        if (auto oldBanner = pl->getChildByID("chaos-banner"_spr)) oldBanner->removeFromParent();
     }
 }
 void EventManager::onLevelExit(PlayLayer* pl) {
     spawnedObjects.clear();
     onAttemptReset(pl);
-    offlineSpawnTimer = 3.0f;
+    if (pl) {
+        if (auto oldBanner = pl->getChildByID("chaos-banner"_spr)) oldBanner->removeFromParent();
+    }
+    offlineSpawnTimer = 5.0f;
     lastCountdownSecond = -1;
 }
 void EventManager::showEventBanner(PlayLayer* pl, const std::string& text, EventCategory, bool isWarning) {
