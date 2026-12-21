@@ -5,6 +5,21 @@ static void spawnInvisiblePortal(PlayLayer* pl, int objectID) {
     if (!pl || !pl->m_player1) return;
     auto* obj = GameObject::createWithKey(objectID);
     if (!obj) return;
+    obj->m_isHide = true;
+    obj->setOpacity(0);
+    obj->setVisible(false);
+    obj->setPosition(pl->m_player1->getPosition());
+    pl->addObject(obj);
+    pl->playerWillSwitchMode(pl->m_player1, obj);
+    if (pl->m_player2 && pl->m_gameState.m_isDualMode) {
+        pl->playerWillSwitchMode(pl->m_player2, obj);
+    }
+    EventManager::get().spawnedObjects.push_back(obj);
+}
+static void spawnInvisiblePortal(PlayLayer* pl, int objectID) {
+    if (!pl || !pl->m_player1) return;
+    auto* obj = GameObject::createWithKey(objectID);
+    if (!obj) return;
     obj->setPosition(pl->m_player1->getPosition() + CCPoint{ 8.0f, 0.0f });
     obj->setOpacity(0);
     obj->setVisible(false);
