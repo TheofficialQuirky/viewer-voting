@@ -32,8 +32,8 @@ public:
     bool modEnabled = true;
     bool offlineMode = true;
     bool safeModeTriggeredThisAttempt = false;
-    float offlineSpawnTimer = 10.0f;
-    float offlineSpawnInterval = 20.0f;
+    float offlineSpawnTimer = 0.0f;
+    float offlineSpawnInterval = 10.0f;
     int lastCountdownSecond = -1;
     float currentCameraAngle = 0.0f;
     std::vector<ChaosEvent> allEvents;
