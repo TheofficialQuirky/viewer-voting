@@ -77,15 +77,14 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
         nullptr,
         [](PlayLayer* pl, float) {
             if (auto* s = pl->m_shaderLayer) {
-                auto win = CCDirector::sharedDirector()->getWinSize();
                 s->m_state.m_usesShaders = true;
-                s->m_state.m_pinchTargetX = 0.75f;
-                s->m_state.m_pinchTargetY = 0.75f;
+                s->m_state.m_pinchTargetX = 0.45f;
+                s->m_state.m_pinchTargetY = 0.45f;
                 s->m_state.m_pinchTargetEnabledX = true;
                 s->m_state.m_pinchTargetEnabledY = true;
                 s->m_state.m_pinchModifier = CCPoint{ 1.0f, 1.0f };
-                s->m_state.m_pinchRadius = 260.0f;
-                s->m_state.m_pinchCenter = CCPoint{ win.width / 2.0f, win.height / 2.0f };
+                s->m_state.m_pinchRadius = 0.85f;
+                s->m_state.m_pinchCenter = CCPoint{ 0.5f, 0.5f };
             }
         },
         [](PlayLayer* pl) {
