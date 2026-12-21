@@ -3,8 +3,7 @@
 #include <cmath>
 using namespace geode::prelude;
 static ShaderLayer* ensureShader(PlayLayer* pl) {
-    if (!pl->m_shaderLayer) pl->setupShaderLayer();
-    return pl->m_shaderLayer;
+    return pl ? pl->m_shaderLayer : nullptr;
 }
 static void removeOverlay(PlayLayer* pl, const char* id) {
     if (!pl) return;
