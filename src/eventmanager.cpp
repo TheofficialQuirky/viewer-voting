@@ -102,13 +102,12 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
     activeEvents.clear();
     for (auto* obj : spawnedObjects) {
         if (obj) {
+            obj->setOpacity(0);
             obj->setVisible(false);
             obj->setPosition({ -9999.0f, -9999.0f });
         }
     }
     safeModeTriggeredThisAttempt = false;
-    offlineSpawnTimer = 10.0f;
-    lastCountdownSecond = -1;
     currentCameraAngle = 0.0f;
     if (pl) {
         if (auto oldHud = pl->getChildByID("chaos-timer-hud"_spr)) oldHud->removeFromParent();
@@ -118,6 +117,8 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
 void EventManager::onLevelExit(PlayLayer* pl) {
     spawnedObjects.clear();
     onAttemptReset(pl);
+    offlineSpawnTimer = 0.0f;
+    lastCountdownSecond = -1;
 }
 void EventManager::showEventBanner(PlayLayer* pl, const std::string& text, EventCategory, bool isWarning) {
     if (!pl) return;
