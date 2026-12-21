@@ -75,8 +75,28 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "pinch", "Pinch", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_bulgeValue = -0.65f; s->m_state.m_bulgeRadius = 0.9f; s->m_state.m_bulgeCenter = CCPoint{ 0.5f, 0.5f }; } },
-        [](PlayLayer* pl) { if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_bulgeValue = 0.0f; }
+        [](PlayLayer* pl, float) {
+            if (auto* s = pl->m_shaderLayer) {
+                auto win = CCDirector::sharedDirector()->getWinSize();
+                s->m_state.m_usesShaders = true;
+                s->m_state.m_pinchTargetX = 0.75f;
+                s->m_state.m_pinchTargetY = 0.75f;
+                s->m_state.m_pinchTargetEnabledX = true;
+                s->m_state.m_pinchTargetEnabledY = true;
+                s->m_state.m_pinchModifier = CCPoint{ 1.0f, 1.0f };
+                s->m_state.m_pinchRadius = 260.0f;
+                s->m_state.m_pinchCenter = CCPoint{ win.width / 2.0f, win.height / 2.0f };
+            }
+        },
+        [](PlayLayer* pl) {
+            if (auto* s = pl->m_shaderLayer) {
+                s->m_state.m_pinchTargetX = 0.0f;
+                s->m_state.m_pinchTargetY = 0.0f;
+                s->m_state.m_pinchTargetEnabledX = false;
+                s->m_state.m_pinchTargetEnabledY = false;
+                s->m_state.m_pinchModifier = CCPoint{ 0.0f, 0.0f };
+            }
+        }
     });
     events.push_back({
         "split_screen", "Split Screen", EventCategory::Visual, 20.0f, always,
@@ -129,8 +149,19 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "chromatic", "Chromatic", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_chromaticTargetX = 0.04f; s->m_state.m_chromaticTargetY = 0.015f; } },
-        [](PlayLayer* pl) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_chromaticTargetX = 0.0f; s->m_state.m_chromaticTargetY = 0.0f; } }
+        [](PlayLayer* pl, float) {
+            if (auto* s = pl->m_shaderLayer) {
+                s->m_state.m_usesShaders = true;
+                s->m_state.m_chromaticTargetX = 1.8f;
+                s->m_state.m_chromaticTargetY = 0.4f;
+            }
+        },
+        [](PlayLayer* pl) {
+            if (auto* s = pl->m_shaderLayer) {
+                s->m_state.m_chromaticTargetX = 0.0f;
+                s->m_state.m_chromaticTargetY = 0.0f;
+            }
+        }
     });
     events.push_back({
         "chromatic_glitch", "Chromatic Glitch", EventCategory::Visual, 20.0f, always,
