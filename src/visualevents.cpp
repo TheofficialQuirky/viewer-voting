@@ -2,42 +2,45 @@
 #include <Geode/utils/random.hpp>
 #include <cmath>
 using namespace geode::prelude;
-static ShaderLayer* ensureShader(PlayLayer* pl) {
-    return pl ? pl->m_shaderLayer : nullptr;
-}
-static void removeOverlay(PlayLayer* pl, const char* id) {
-    if (!pl) return;
-    while (auto* node = pl->getChildByID(id)) node->removeFromParent();
-}
-static void setTintOverlay(PlayLayer* pl, const char* id, ccColor4B color, ccBlendFunc blend) {
-    if (!pl || pl->getChildByID(id)) return;
-    auto winSize = CCDirector::get()->getWinSize();
-    auto layer = CCLayerColor::create(color, winSize.width, winSize.height);
-    layer->setID(id);
-    layer->setBlendFunc(blend);
-    pl->addChild(layer, 90);
-}
-static void resetAllVisuals(PlayLayer* pl) {
+static void resetAllShaders(PlayLayer* pl) {
     if (!pl) return;
     pl->m_gameState.m_cameraAngle = 0.0f;
     pl->m_gameState.m_cameraZoom = 1.0f;
     pl->m_gameState.m_cameraOffset = CCPoint{ 0.0f, 0.0f };
-    if (pl->m_shaderLayer) {
-        pl->m_shaderLayer->m_state.m_bulgeValue = 0.0f;
+    if (auto* s = pl->m_shaderLayer) {
+        s->m_state.m_bulgeValue = 0.0f;
+        s->m_state.m_pinchTargetX = 0.0f;
+        s->m_state.m_pinchTargetY = 0.0f;
+        s->m_state.m_pinchTargetEnabledX = false;
+        s->m_state.m_pinchTargetEnabledY = false;
+        s->m_state.m_splitTargetRows = 1.0;
+        s->m_state.m_splitTargetCols = 1.0;
+        s->m_state.m_splitActive = false;
+        s->m_state.m_pixelateTargetX = 0.0f;
+        s->m_state.m_pixelateTargetY = 0.0f;
+        s->m_state.m_pixelatePixelating = false;
+        s->m_state.m_motionBlurTargetX = 0.0f;
+        s->m_state.m_motionBlurTargetY = 0.0f;
+        s->m_state.m_radialBlurSize = 0.0f;
+        s->m_state.m_hueShiftDegrees = 0.0f;
+        s->m_state.m_grayscaleValue = 0.0f;
+        s->m_state.m_sepiaValue = 0.0f;
+        s->m_state.m_glitchStrength = 0.0f;
+        s->m_state.m_chromaticTargetX = 0.0f;
+        s->m_state.m_chromaticTargetY = 0.0f;
+        s->m_state.m_cGEnable = false;
+        s->m_state.m_cGActive = false;
+        s->m_state.m_cGStrength = 0.0f;
+        s->m_state.m_invertColorEditRGB = 0.0f;
+        s->m_state.m_invertColorR = 0.0f;
+        s->m_state.m_invertColorG = 0.0f;
+        s->m_state.m_invertColorB = 0.0f;
     }
-    if (pl->m_objectLayer) {
-        pl->m_objectLayer->setSkewX(0.0f);
-        pl->m_objectLayer->setSkewY(0.0f);
-    }
-    removeOverlay(pl, "chaos-visual-tint"_spr);
-    removeOverlay(pl, "chaos-visual-split"_spr);
-    removeOverlay(pl, "chaos-visual-glitch"_spr);
 }
 void registerVisualEvents(std::vector<ChaosEvent>& events) {
     static float camAngle = 0.0f;
     static CCPoint camOffset = { 0.0f, 0.0f };
     static float drunkT = 0.0f;
-    static float hueT = 0.0f;
     static int randomShaderIdx = 0;
     auto always = [](PlayLayer*) { return true; };
     events.push_back({
@@ -73,178 +76,102 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "bulge", "Bulge", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { if (auto* s = ensureShader(pl)) { s->m_state.m_bulgeValue = 0.65f; s->m_state.m_bulgeRadius = 0.85f; } },
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_bulgeValue = 0.65f; s->m_state.m_bulgeRadius = 0.85f; s->m_state.m_bulgeCenter = CCPoint{ 0.5f, 0.5f }; } },
         [](PlayLayer* pl) { if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_bulgeValue = 0.0f; }
     });
     events.push_back({
         "pinch", "Pinch", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { if (auto* s = ensureShader(pl)) { s->m_state.m_bulgeValue = -0.65f; s->m_state.m_bulgeRadius = 0.85f; } },
-        [](PlayLayer* pl) { if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_bulgeValue = 0.0f; }
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_pinchTargetX = 0.65f; s->m_state.m_pinchTargetY = 0.65f; s->m_state.m_pinchTargetEnabledX = true; s->m_state.m_pinchTargetEnabledY = true; s->m_state.m_pinchRadius = 0.85f; s->m_state.m_pinchCenter = CCPoint{ 0.5f, 0.5f }; } },
+        [](PlayLayer* pl) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_pinchTargetX = 0.0f; s->m_state.m_pinchTargetY = 0.0f; s->m_state.m_pinchTargetEnabledX = false; s->m_state.m_pinchTargetEnabledY = false; } }
     });
     events.push_back({
         "split_screen", "Split Screen", EventCategory::Visual, 20.0f, always,
-        [](PlayLayer* pl) {
-            removeOverlay(pl, "chaos-visual-split"_spr);
-            auto winSize = CCDirector::get()->getWinSize();
-            auto node = CCNode::create();
-            node->setID("chaos-visual-split"_spr);
-            auto hBar = CCLayerColor::create({ 0, 0, 0, 255 }, winSize.width, 14.0f);
-            hBar->setPosition({ 0.0f, winSize.height / 2.0f - 7.0f });
-            auto vBar = CCLayerColor::create({ 0, 0, 0, 255 }, 14.0f, winSize.height);
-            vBar->setPosition({ winSize.width / 2.0f - 7.0f, 0.0f });
-            node->addChild(hBar);
-            node->addChild(vBar);
-            pl->addChild(node, 90);
-        },
         nullptr,
-        [](PlayLayer* pl) { removeOverlay(pl, "chaos-visual-split"_spr); }
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_splitTargetRows = 2.0; s->m_state.m_splitTargetCols = 2.0; s->m_state.m_splitActive = true; } },
+        [](PlayLayer* pl) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_splitTargetRows = 1.0; s->m_state.m_splitTargetCols = 1.0; s->m_state.m_splitActive = false; } }
     });
     events.push_back({
         "pixelate", "Pixelate", EventCategory::Visual, 20.0f, always,
-        [](PlayLayer* pl) {
-            removeOverlay(pl, "chaos-visual-tint"_spr);
-            auto winSize = CCDirector::get()->getWinSize();
-            auto grid = CCNode::create();
-            grid->setID("chaos-visual-tint"_spr);
-            for (float x = 0.0f; x < winSize.width; x += 14.0f) {
-                auto line = CCLayerColor::create({ 0, 0, 0, 85 }, 3.0f, winSize.height);
-                line->setPosition({ x, 0.0f });
-                grid->addChild(line);
-            }
-            for (float y = 0.0f; y < winSize.height; y += 14.0f) {
-                auto line = CCLayerColor::create({ 0, 0, 0, 85 }, winSize.width, 3.0f);
-                line->setPosition({ 0.0f, y });
-                grid->addChild(line);
-            }
-            pl->addChild(grid, 90);
-        },
         nullptr,
-        [](PlayLayer* pl) { removeOverlay(pl, "chaos-visual-tint"_spr); }
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_pixelateTargetX = 0.015f; s->m_state.m_pixelateTargetY = 0.015f; s->m_state.m_pixelatePixelating = true; } },
+        [](PlayLayer* pl) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_pixelateTargetX = 0.0f; s->m_state.m_pixelateTargetY = 0.0f; s->m_state.m_pixelatePixelating = false; } }
     });
     events.push_back({
         "motion_blur", "Motion Blur", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) {
-            if (pl->m_objectLayer) pl->m_objectLayer->setSkewX(14.0f);
-            setTintOverlay(pl, "chaos-visual-tint"_spr, { 255, 255, 255, 45 }, { GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA });
-        },
-        [](PlayLayer* pl) {
-            if (pl->m_objectLayer) pl->m_objectLayer->setSkewX(0.0f);
-            removeOverlay(pl, "chaos-visual-tint"_spr);
-        }
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_motionBlurTargetX = 0.75f; s->m_state.m_motionBlurTargetY = 0.25f; s->m_state.m_motionBlurSpeedX = 1.0f; s->m_state.m_motionBlurSpeedY = 1.0f; } },
+        [](PlayLayer* pl) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_motionBlurTargetX = 0.0f; s->m_state.m_motionBlurTargetY = 0.0f; } }
     });
     events.push_back({
         "radial_blur", "Radial Blur", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) {
-            if (auto* s = ensureShader(pl)) { s->m_state.m_bulgeValue = 0.35f; s->m_state.m_bulgeRadius = 1.0f; }
-            setTintOverlay(pl, "chaos-visual-tint"_spr, { 220, 240, 255, 55 }, { GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA });
-        },
-        [](PlayLayer* pl) {
-            if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_bulgeValue = 0.0f;
-            removeOverlay(pl, "chaos-visual-tint"_spr);
-        }
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_radialBlurSize = 0.55f; s->m_state.m_radialBlurFade = 0.5f; s->m_state.m_radialBlurCenter = CCPoint{ 0.5f, 0.5f }; } },
+        [](PlayLayer* pl) { if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_radialBlurSize = 0.0f; }
     });
     events.push_back({
         "hue_shift", "Hue Shift", EventCategory::Visual, 20.0f, always,
-        [](PlayLayer*) { hueT = 0.0f; },
-        [](PlayLayer* pl, float dt) {
-            hueT += dt * 3.0f;
-            GLubyte r = static_cast<GLubyte>((std::sin(hueT) * 0.5f + 0.5f) * 255);
-            GLubyte g = static_cast<GLubyte>((std::sin(hueT + 2.09f) * 0.5f + 0.5f) * 255);
-            GLubyte b = static_cast<GLubyte>((std::sin(hueT + 4.18f) * 0.5f + 0.5f) * 255);
-            removeOverlay(pl, "chaos-visual-tint"_spr);
-            setTintOverlay(pl, "chaos-visual-tint"_spr, { r, g, b, 95 }, { GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA });
-        },
-        [](PlayLayer* pl) { removeOverlay(pl, "chaos-visual-tint"_spr); }
+        nullptr,
+        [](PlayLayer* pl, float dt) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_hueShiftDegrees = std::fmod(s->m_state.m_hueShiftDegrees + dt * 140.0f, 360.0f); } },
+        [](PlayLayer* pl) { if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_hueShiftDegrees = 0.0f; }
     });
     events.push_back({
         "grayscale", "Grayscale", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { setTintOverlay(pl, "chaos-visual-tint"_spr, { 128, 128, 128, 165 }, { GL_DST_COLOR, GL_SRC_COLOR }); },
-        [](PlayLayer* pl) { removeOverlay(pl, "chaos-visual-tint"_spr); }
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_grayscaleValue = 1.0f; s->m_state.m_grayscaleTint = ccColor3B{ 255, 255, 255 }; } },
+        [](PlayLayer* pl) { if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_grayscaleValue = 0.0f; }
     });
     events.push_back({
         "sepia", "Sepia", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { setTintOverlay(pl, "chaos-visual-tint"_spr, { 165, 115, 55, 115 }, { GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA }); },
-        [](PlayLayer* pl) { removeOverlay(pl, "chaos-visual-tint"_spr); }
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_sepiaValue = 1.0f; } },
+        [](PlayLayer* pl) { if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_sepiaValue = 0.0f; }
     });
     events.push_back({
         "glitch", "Glitch", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) {
-            pl->m_gameState.m_cameraOffset = CCPoint{ utils::random::generate(-18.0f, 18.0f), utils::random::generate(-12.0f, 12.0f) };
-            removeOverlay(pl, "chaos-visual-glitch"_spr);
-            auto winSize = CCDirector::get()->getWinSize();
-            auto bar = CCLayerColor::create({ 255, 255, 255, 110 }, winSize.width, utils::random::generate(8.0f, 35.0f));
-            bar->setID("chaos-visual-glitch"_spr);
-            bar->setPosition({ 0.0f, utils::random::generate(0.0f, winSize.height) });
-            pl->addChild(bar, 90);
-        },
-        [](PlayLayer* pl) {
-            pl->m_gameState.m_cameraOffset = CCPoint{ 0.0f, 0.0f };
-            removeOverlay(pl, "chaos-visual-glitch"_spr);
-        }
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_glitchStrength = 0.55f; s->m_state.m_glitchSpeed = 1.2f; s->m_state.m_glitchSliceHeight = 0.08f; s->m_state.m_glitchMaxSliceXOff = 0.12f; s->m_state.m_glitchMaxColXOff = 0.05f; s->m_state.m_glitchMaxColYOff = 0.05f; } },
+        [](PlayLayer* pl) { if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_glitchStrength = 0.0f; }
     });
     events.push_back({
         "chromatic", "Chromatic", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) {
-            setTintOverlay(pl, "chaos-visual-tint"_spr, { 255, 40, 120, 75 }, { GL_SRC_ALPHA, GL_ONE });
-        },
-        [](PlayLayer* pl) { removeOverlay(pl, "chaos-visual-tint"_spr); }
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_chromaticTargetX = 0.02f; s->m_state.m_chromaticTargetY = 0.01f; } },
+        [](PlayLayer* pl) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_chromaticTargetX = 0.0f; s->m_state.m_chromaticTargetY = 0.0f; } }
     });
     events.push_back({
         "chromatic_glitch", "Chromatic Glitch", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) {
-            pl->m_gameState.m_cameraOffset = CCPoint{ utils::random::generate(-16.0f, 16.0f), utils::random::generate(-10.0f, 10.0f) };
-            removeOverlay(pl, "chaos-visual-glitch"_spr);
-            auto winSize = CCDirector::get()->getWinSize();
-            ccColor4B c = utils::random::generate(0, 1) == 0 ? ccColor4B{ 255, 30, 90, 115 } : ccColor4B{ 30, 230, 255, 115 };
-            auto bar = CCLayerColor::create(c, winSize.width, utils::random::generate(10.0f, 42.0f));
-            bar->setID("chaos-visual-glitch"_spr);
-            bar->setPosition({ 0.0f, utils::random::generate(0.0f, winSize.height) });
-            pl->addChild(bar, 90);
-        },
-        [](PlayLayer* pl) {
-            pl->m_gameState.m_cameraOffset = CCPoint{ 0.0f, 0.0f };
-            removeOverlay(pl, "chaos-visual-glitch"_spr);
-        }
+        [](PlayLayer* pl, float dt) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_cGEnable = true; s->m_state.m_cGActive = true; s->m_state.m_cGTime += dt; s->m_state.m_cGSpeed = 1.2f; s->m_state.m_cGRGBOffset = 0.03f; s->m_state.m_cGStrength = 0.65f; s->m_state.m_cGSegmentHeight = 0.1f; s->m_state.m_cGLineThickness = 0.02f; s->m_state.m_cGLineStrength = 0.4f; } },
+        [](PlayLayer* pl) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_cGEnable = false; s->m_state.m_cGActive = false; s->m_state.m_cGStrength = 0.0f; } }
     });
     events.push_back({
         "invert_color", "Invert Color", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { setTintOverlay(pl, "chaos-visual-tint"_spr, { 255, 255, 255, 255 }, { GL_ONE_MINUS_DST_COLOR, GL_ZERO }); },
-        [](PlayLayer* pl) { removeOverlay(pl, "chaos-visual-tint"_spr); }
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_invertColorEditRGB = 1.0f; s->m_state.m_invertColorR = 1.0f; s->m_state.m_invertColorG = 1.0f; s->m_state.m_invertColorB = 1.0f; } },
+        [](PlayLayer* pl) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_invertColorEditRGB = 0.0f; s->m_state.m_invertColorR = 0.0f; s->m_state.m_invertColorG = 0.0f; s->m_state.m_invertColorB = 0.0f; } }
     });
     events.push_back({
         "random_shader", "Random Shader", EventCategory::Visual, 20.0f, always,
-        [](PlayLayer*) { randomShaderIdx = utils::random::generate<int>(0, 8); },
+        [](PlayLayer*) { randomShaderIdx = utils::random::generate<int>(0, 12); },
         [](PlayLayer* pl, float dt) {
-            if (randomShaderIdx == 0) { if (auto* s = ensureShader(pl)) { s->m_state.m_bulgeValue = 0.65f; s->m_state.m_bulgeRadius = 0.85f; } }
-            else if (randomShaderIdx == 1) { if (auto* s = ensureShader(pl)) { s->m_state.m_bulgeValue = -0.65f; s->m_state.m_bulgeRadius = 0.85f; } }
-            else if (randomShaderIdx == 2) {
-                hueT += dt * 3.0f;
-                GLubyte r = static_cast<GLubyte>((std::sin(hueT) * 0.5f + 0.5f) * 255);
-                GLubyte g = static_cast<GLubyte>((std::sin(hueT + 2.09f) * 0.5f + 0.5f) * 255);
-                GLubyte b = static_cast<GLubyte>((std::sin(hueT + 4.18f) * 0.5f + 0.5f) * 255);
-                removeOverlay(pl, "chaos-visual-tint"_spr);
-                setTintOverlay(pl, "chaos-visual-tint"_spr, { r, g, b, 95 }, { GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA });
-            }
-            else if (randomShaderIdx == 3) { setTintOverlay(pl, "chaos-visual-tint"_spr, { 128, 128, 128, 165 }, { GL_DST_COLOR, GL_SRC_COLOR }); }
-            else if (randomShaderIdx == 4) { setTintOverlay(pl, "chaos-visual-tint"_spr, { 165, 115, 55, 115 }, { GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA }); }
-            else if (randomShaderIdx == 5) { setTintOverlay(pl, "chaos-visual-tint"_spr, { 255, 40, 120, 75 }, { GL_SRC_ALPHA, GL_ONE }); }
-            else if (randomShaderIdx == 6) { setTintOverlay(pl, "chaos-visual-tint"_spr, { 255, 255, 255, 255 }, { GL_ONE_MINUS_DST_COLOR, GL_ZERO }); }
-            else if (randomShaderIdx == 7) {
-                pl->m_gameState.m_cameraOffset = CCPoint{ utils::random::generate(-18.0f, 18.0f), utils::random::generate(-12.0f, 12.0f) };
-            }
-            else {
-                if (pl->m_objectLayer) pl->m_objectLayer->setSkewX(14.0f);
-            }
+            auto* s = pl->m_shaderLayer;
+            if (!s) return;
+            s->m_state.m_usesShaders = true;
+            if (randomShaderIdx == 0) { s->m_state.m_bulgeValue = 0.65f; s->m_state.m_bulgeRadius = 0.85f; s->m_state.m_bulgeCenter = CCPoint{ 0.5f, 0.5f }; }
+            else if (randomShaderIdx == 1) { s->m_state.m_pinchTargetX = 0.65f; s->m_state.m_pinchTargetY = 0.65f; s->m_state.m_pinchTargetEnabledX = true; s->m_state.m_pinchTargetEnabledY = true; s->m_state.m_pinchRadius = 0.85f; s->m_state.m_pinchCenter = CCPoint{ 0.5f, 0.5f }; }
+            else if (randomShaderIdx == 2) { s->m_state.m_splitTargetRows = 2.0; s->m_state.m_splitTargetCols = 2.0; s->m_state.m_splitActive = true; }
+            else if (randomShaderIdx == 3) { s->m_state.m_pixelateTargetX = 0.015f; s->m_state.m_pixelateTargetY = 0.015f; s->m_state.m_pixelatePixelating = true; }
+            else if (randomShaderIdx == 4) { s->m_state.m_motionBlurTargetX = 0.75f; s->m_state.m_motionBlurTargetY = 0.25f; s->m_state.m_motionBlurSpeedX = 1.0f; s->m_state.m_motionBlurSpeedY = 1.0f; }
+            else if (randomShaderIdx == 5) { s->m_state.m_radialBlurSize = 0.55f; s->m_state.m_radialBlurFade = 0.5f; s->m_state.m_radialBlurCenter = CCPoint{ 0.5f, 0.5f }; }
+            else if (randomShaderIdx == 6) { s->m_state.m_hueShiftDegrees = std::fmod(s->m_state.m_hueShiftDegrees + dt * 140.0f, 360.0f); }
+            else if (randomShaderIdx == 7) { s->m_state.m_grayscaleValue = 1.0f; s->m_state.m_grayscaleTint = ccColor3B{ 255, 255, 255 }; }
+            else if (randomShaderIdx == 8) { s->m_state.m_sepiaValue = 1.0f; }
+            else if (randomShaderIdx == 9) { s->m_state.m_glitchStrength = 0.55f; s->m_state.m_glitchSpeed = 1.2f; s->m_state.m_glitchSliceHeight = 0.08f; s->m_state.m_glitchMaxSliceXOff = 0.12f; }
+            else if (randomShaderIdx == 10) { s->m_state.m_chromaticTargetX = 0.02f; s->m_state.m_chromaticTargetY = 0.01f; }
+            else if (randomShaderIdx == 11) { s->m_state.m_cGEnable = true; s->m_state.m_cGActive = true; s->m_state.m_cGTime += dt; s->m_state.m_cGSpeed = 1.2f; s->m_state.m_cGRGBOffset = 0.03f; s->m_state.m_cGStrength = 0.65f; }
+            else { s->m_state.m_invertColorEditRGB = 1.0f; s->m_state.m_invertColorR = 1.0f; s->m_state.m_invertColorG = 1.0f; s->m_state.m_invertColorB = 1.0f; }
         },
-        [](PlayLayer* pl) { resetAllVisuals(pl); }
+        [](PlayLayer* pl) { resetAllShaders(pl); }
     });
 }
