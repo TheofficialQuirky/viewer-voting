@@ -1,20 +1,6 @@
 #include "playerevents.hpp"
 #include <Geode/utils/random.hpp>
 using namespace geode::prelude;
-static void triggerPortalEffect(PlayLayer* pl, int objectID) {
-    if (!pl || !pl->m_player1) return;
-    auto* obj = GameObject::createWithKey(objectID);
-    if (!obj) return;
-    obj->setPosition(pl->m_player1->getPosition());
-    obj->setOpacity(0);
-    obj->setVisible(false);
-    pl->addObject(obj);
-    obj->activateObject(pl->m_player1);
-    if (pl->m_player2 && pl->m_gameState.m_isDualMode) {
-        obj->activateObject(pl->m_player2);
-    }
-    EventManager::get().spawnedObjects.push_back(obj);
-}
 static void applyGamemode(PlayerObject* p, int mode) {
     if (!p) return;
     p->toggleFlyMode(mode == 1, false);
@@ -29,6 +15,7 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
     static int chosenGamemode = 0;
     static float chosenGravity = 1.0f;
     static float chosenTimewarp = 1.0f;
+    static float chosenSpeed = 0.9f;
     static bool swappedToMini = false;
     auto always = [](PlayLayer*) { return true; };
     events.push_back({
@@ -68,11 +55,16 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
             if (!pl->m_player1) return;
             bool isCurrentlyMini = pl->m_player1->m_vehicleSize < 0.9f;
             swappedToMini = !isCurrentlyMini;
-            triggerPortalEffect(pl, swappedToMini ? 101 : 99);
+            pl->m_player1->togglePlayerScale(swappedToMini, true);
+            if (pl->m_player2) pl->m_player2->togglePlayerScale(swappedToMini, true);
         },
-        nullptr,
+        [](PlayLayer* pl, float) {
+            if (pl->m_player1) pl->m_player1->togglePlayerScale(swappedToMini, true);
+            if (pl->m_player2) pl->m_player2->togglePlayerScale(swappedToMini, true);
+        },
         [](PlayLayer* pl) {
-            triggerPortalEffect(pl, swappedToMini ? 99 : 101);
+            if (pl->m_player1) pl->m_player1->togglePlayerScale(!swappedToMini, true);
+            if (pl->m_player2) pl->m_player2->togglePlayerScale(!swappedToMini, true);
         }
     });
     events.push_back({
@@ -157,13 +149,18 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "random_speed", "Random Speed", EventCategory::Player, 20.0f, always,
         [](PlayLayer* pl) {
-            int speedPortals[5] = { 200, 201, 202, 203, 1334 };
-            int chosenID = speedPortals[utils::random::generate<int>(0, 4)];
-            triggerPortalEffect(pl, chosenID);
+            float speeds[5] = { 0.7f, 0.9f, 1.1f, 1.3f, 1.6f };
+            chosenSpeed = speeds[utils::random::generate<int>(0, 4)];
+            if (pl->m_player1) pl->m_player1->m_playerSpeed = chosenSpeed;
+            if (pl->m_player2) pl->m_player2->m_playerSpeed = chosenSpeed;
         },
-        nullptr,
+        [](PlayLayer* pl, float) {
+            if (pl->m_player1) pl->m_player1->m_playerSpeed = chosenSpeed;
+            if (pl->m_player2) pl->m_player2->m_playerSpeed = chosenSpeed;
+        },
         [](PlayLayer* pl) {
-            triggerPortalEffect(pl, 201);
+            if (pl->m_player1) pl->m_player1->m_playerSpeed = 0.9f;
+            if (pl->m_player2) pl->m_player2->m_playerSpeed = 0.9f;
         }
     });
     events.push_back({
