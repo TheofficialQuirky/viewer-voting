@@ -23,6 +23,15 @@ struct ActiveEvent {
     ChaosEvent event;
     float remainingTime;
     bool expiredWaitingForReset = false;
+    bool visualOnly = false;
+};
+struct LevelBaselineState {
+    float cameraAngle = 0.0f;
+    float cameraZoom = 1.0f;
+    CCPoint cameraOffset = { 0.0f, 0.0f };
+    float timeWarp = 1.0f;
+    GJShaderState shaderState{};
+    bool hasShaderState = false;
 };
 class EventManager {
 public:
@@ -38,6 +47,8 @@ public:
     float offlineSpawnInterval = 10.0f;
     int lastCountdownSecond = -1;
     float currentCameraAngle = 0.0f;
+    PlayLayer* trackedPlayLayer = nullptr;
+    LevelBaselineState levelBaseline;
     std::vector<ChaosEvent> allEvents;
     std::vector<ActiveEvent> activeEvents;
     std::string lastEventId = "";
