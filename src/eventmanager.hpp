@@ -32,7 +32,8 @@ public:
     bool modEnabled = true;
     bool offlineMode = true;
     bool safeModeTriggeredThisAttempt = false;
-    float offlineSpawnTimer = 3.0f;
+    bool isResettingAttempt = false;
+    float offlineSpawnTimer = 5.0f;
     float offlineSpawnInterval = 10.0f;
     int lastCountdownSecond = -1;
     float currentCameraAngle = 0.0f;
