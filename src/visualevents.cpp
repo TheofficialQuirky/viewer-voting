@@ -2,7 +2,7 @@
 #include <Geode/utils/random.hpp>
 #include <cmath>
 using namespace geode::prelude;
-static void resetAllShaders(PlayLayer* pl) {
+void resetAllShaders(PlayLayer* pl) {
     if (!pl || !pl->m_shaderLayer) return;
     auto* s = pl->m_shaderLayer;
     s->m_state.m_bulgeValue = 0.0f;
@@ -27,6 +27,7 @@ static void resetAllShaders(PlayLayer* pl) {
     s->m_state.m_invertColorR = 0.0f;
     s->m_state.m_invertColorG = 0.0f;
     s->m_state.m_invertColorB = 0.0f;
+    s->m_state.m_usesShaders = false;
 }
 static void applyPlayerLensCircle(PlayLayer* pl) {
     auto* s = pl->m_shaderLayer;
