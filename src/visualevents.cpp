@@ -38,32 +38,32 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
     auto always = [](PlayLayer*) { return true; };
     events.push_back({
         "rotate_camera", "Rotate Camera", EventCategory::Visual, 20.0f, always,
-        [](PlayLayer*) { camAngle = utils::random::generate(45.0f, 315.0f); },
-        [](PlayLayer* pl, float) { pl->m_gameState.m_cameraAngle += camAngle; },
-        [](PlayLayer* pl) { pl->m_gameState.m_cameraAngle -= camAngle; camAngle = 0.0f; }
+        [](PlayLayer* pl) { camAngle = utils::random::generate(45.0f, 315.0f); pl->m_gameState.m_cameraAngle = camAngle; },
+        [](PlayLayer* pl, float) { pl->m_gameState.m_cameraAngle = camAngle; },
+        [](PlayLayer* pl) { camAngle = pl->m_gameState.m_cameraAngle = 0.0f; }
     });
     events.push_back({
         "offset_camera", "Offset Camera", EventCategory::Visual, 20.0f, always,
-        [](PlayLayer*) { camOffset = CCPoint{ utils::random::generate(-110.0f, 110.0f), utils::random::generate(-65.0f, 65.0f) }; },
-        [](PlayLayer* pl, float) { pl->m_gameState.m_cameraOffset = pl->m_gameState.m_cameraOffset + camOffset; },
-        [](PlayLayer* pl) { pl->m_gameState.m_cameraOffset = pl->m_gameState.m_cameraOffset - camOffset; camOffset = CCPoint{ 0.0f, 0.0f }; }
+        [](PlayLayer* pl) { camOffset = CCPoint{ utils::random::generate(-110.0f, 110.0f), utils::random::generate(-65.0f, 65.0f) }; pl->m_gameState.m_cameraOffset = camOffset; },
+        [](PlayLayer* pl, float) { pl->m_gameState.m_cameraOffset = camOffset; },
+        [](PlayLayer* pl) { camOffset = CCPoint{ 0.0f, 0.0f }; pl->m_gameState.m_cameraOffset = camOffset; }
     });
     events.push_back({
         "zoom_in", "Zoom In", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { pl->m_gameState.m_cameraZoom *= 1.45f; },
-        [](PlayLayer* pl) { pl->m_gameState.m_cameraZoom /= 1.45f; }
+        [](PlayLayer* pl, float) { pl->m_gameState.m_cameraZoom = 1.45f; },
+        [](PlayLayer* pl) { pl->m_gameState.m_cameraZoom = 1.0f; }
     });
     events.push_back({
         "zoom_out", "Zoom Out", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { pl->m_gameState.m_cameraZoom *= 0.68f; },
-        [](PlayLayer* pl) { pl->m_gameState.m_cameraZoom /= 0.68f; }
+        [](PlayLayer* pl, float) { pl->m_gameState.m_cameraZoom = 0.68f; },
+        [](PlayLayer* pl) { pl->m_gameState.m_cameraZoom = 1.0f; }
     });
     events.push_back({
         "drunk_player", "Drunk Player", EventCategory::Visual, 20.0f, always,
         [](PlayLayer*) { drunkT = 0.0f; },
-        [](PlayLayer* pl, float dt) { drunkT += dt; pl->m_gameState.m_cameraAngle += std::sin(drunkT * 2.2f) * 28.0f; },
+        [](PlayLayer* pl, float dt) { drunkT += dt; pl->m_gameState.m_cameraAngle = std::sin(drunkT * 2.2f) * 28.0f; },
         [](PlayLayer* pl) { pl->m_gameState.m_cameraAngle = 0.0f; }
     });
     events.push_back({
@@ -99,7 +99,7 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "radial_blur", "Radial Blur", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_radialBlurSize = std::max(s->m_state.m_radialBlurSize, 0.55f); s->m_state.m_radialBlurFade = 0.5f; s->m_state.m_radialBlurCenter = CCPoint{ 0.5f, 0.5f }; } },
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_radialBlurSize = 0.55f; s->m_state.m_radialBlurFade = 0.5f; s->m_state.m_radialBlurCenter = CCPoint{ 0.5f, 0.5f }; } },
         [](PlayLayer* pl) { if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_radialBlurSize = 0.0f; }
     });
     events.push_back({
@@ -111,19 +111,19 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "grayscale", "Grayscale", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_grayscaleValue = std::max(s->m_state.m_grayscaleValue, 1.0f); s->m_state.m_grayscaleTint = ccColor3B{ 255, 255, 255 }; } },
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_grayscaleValue = 1.0f; s->m_state.m_grayscaleTint = ccColor3B{ 255, 255, 255 }; } },
         [](PlayLayer* pl) { if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_grayscaleValue = 0.0f; }
     });
     events.push_back({
         "sepia", "Sepia", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_sepiaValue = std::max(s->m_state.m_sepiaValue, 1.0f); } },
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_sepiaValue = 1.0f; } },
         [](PlayLayer* pl) { if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_sepiaValue = 0.0f; }
     });
     events.push_back({
         "glitch", "Glitch", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_glitchStrength = std::max(s->m_state.m_glitchStrength, 1.0f); s->m_state.m_glitchSpeed = 1.5f; s->m_state.m_glitchSliceHeight = 0.14f; s->m_state.m_glitchMaxSliceXOff = 0.35f; s->m_state.m_glitchMaxColXOff = 0.18f; s->m_state.m_glitchMaxColYOff = 0.18f; } },
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_glitchStrength = 1.0f; s->m_state.m_glitchSpeed = 1.5f; s->m_state.m_glitchSliceHeight = 0.14f; s->m_state.m_glitchMaxSliceXOff = 0.35f; s->m_state.m_glitchMaxColXOff = 0.18f; s->m_state.m_glitchMaxColYOff = 0.18f; } },
         [](PlayLayer* pl) { if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_glitchStrength = 0.0f; }
     });
     events.push_back({
@@ -156,11 +156,11 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
             else if (randomShaderIdx == 2) { s->m_state.m_splitTargetRows = 2.0; s->m_state.m_splitTargetCols = 2.0; s->m_state.m_splitActive = true; }
             else if (randomShaderIdx == 3) { s->m_state.m_pixelateTargetX = 4.5f; s->m_state.m_pixelateTargetY = 4.5f; s->m_state.m_pixelatePixelating = true; }
             else if (randomShaderIdx == 4) { s->m_state.m_motionBlurTargetX = 0.25f; s->m_state.m_motionBlurTargetY = 0.0f; s->m_state.m_motionBlurSpeedX = 1.0f; s->m_state.m_motionBlurSpeedY = 0.0f; }
-            else if (randomShaderIdx == 5) { s->m_state.m_radialBlurSize = std::max(s->m_state.m_radialBlurSize, 0.55f); s->m_state.m_radialBlurFade = 0.5f; s->m_state.m_radialBlurCenter = CCPoint{ 0.5f, 0.5f }; }
+            else if (randomShaderIdx == 5) { s->m_state.m_radialBlurSize = 0.55f; s->m_state.m_radialBlurFade = 0.5f; s->m_state.m_radialBlurCenter = CCPoint{ 0.5f, 0.5f }; }
             else if (randomShaderIdx == 6) { s->m_state.m_hueShiftDegrees = chosenHue; }
-            else if (randomShaderIdx == 7) { s->m_state.m_grayscaleValue = std::max(s->m_state.m_grayscaleValue, 1.0f); s->m_state.m_grayscaleTint = ccColor3B{ 255, 255, 255 }; }
-            else if (randomShaderIdx == 8) { s->m_state.m_sepiaValue = std::max(s->m_state.m_sepiaValue, 1.0f); }
-            else if (randomShaderIdx == 9) { s->m_state.m_glitchStrength = std::max(s->m_state.m_glitchStrength, 1.0f); s->m_state.m_glitchSpeed = 1.5f; s->m_state.m_glitchSliceHeight = 0.14f; s->m_state.m_glitchMaxSliceXOff = 0.35f; s->m_state.m_glitchMaxColXOff = 0.18f; s->m_state.m_glitchMaxColYOff = 0.18f; }
+            else if (randomShaderIdx == 7) { s->m_state.m_grayscaleValue = 1.0f; s->m_state.m_grayscaleTint = ccColor3B{ 255, 255, 255 }; }
+            else if (randomShaderIdx == 8) { s->m_state.m_sepiaValue = 1.0f; }
+            else if (randomShaderIdx == 9) { s->m_state.m_glitchStrength = 1.0f; s->m_state.m_glitchSpeed = 1.5f; s->m_state.m_glitchSliceHeight = 0.14f; s->m_state.m_glitchMaxSliceXOff = 0.35f; s->m_state.m_glitchMaxColXOff = 0.18f; s->m_state.m_glitchMaxColYOff = 0.18f; }
             else if (randomShaderIdx == 10) { s->m_state.m_chromaticTargetX = 0.04f; s->m_state.m_chromaticTargetY = 0.015f; }
             else if (randomShaderIdx == 11) { s->m_state.m_cGEnable = true; s->m_state.m_cGActive = true; s->m_state.m_cGTime += dt; s->m_state.m_cGSpeed = 2.0f; s->m_state.m_cGRGBOffset = 0.085f; s->m_state.m_cGStrength = 1.0f; s->m_state.m_cGSegmentHeight = 0.15f; s->m_state.m_cGLineThickness = 0.04f; s->m_state.m_cGLineStrength = 0.75f; }
             else { s->m_state.m_invertColorEditRGB = 1.0f; s->m_state.m_invertColorR = 1.0f; s->m_state.m_invertColorG = 1.0f; s->m_state.m_invertColorB = 1.0f; }
