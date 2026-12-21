@@ -54,9 +54,17 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
     auto always = [](PlayLayer*) { return true; };
     events.push_back({
         "rotate_camera", "Rotate Camera", EventCategory::Visual, 30.0f, always,
-        [](PlayLayer* pl) { camAngle = utils::random::generate(45.0f, 315.0f); pl->m_gameState.m_cameraAngle = camAngle; },
-        [](PlayLayer* pl, float) { pl->m_gameState.m_cameraAngle = camAngle; },
-        [](PlayLayer* pl) { camAngle = pl->m_gameState.m_cameraAngle = 0.0f; }
+        [](PlayLayer* pl) {
+            EventManager::get().currentCameraAngle = utils::random::generate(45.0f, 315.0f);
+            pl->m_gameState.m_cameraAngle = EventManager::get().currentCameraAngle;
+        },
+        [](PlayLayer* pl, float) {
+            pl->m_gameState.m_cameraAngle = EventManager::get().currentCameraAngle;
+        },
+        [](PlayLayer* pl) {
+            EventManager::get().currentCameraAngle = 0.0f;
+            pl->m_gameState.m_cameraAngle = EventManager::get().levelBaseline.cameraAngle;
+        }
     });
     events.push_back({
         "offset_camera", "Offset Camera", EventCategory::Visual, 30.0f, always,
@@ -79,8 +87,13 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "drunk_player", "Drunk Player", EventCategory::Visual, 30.0f, always,
         [](PlayLayer*) { drunkT = 0.0f; },
-        [](PlayLayer* pl, float dt) { drunkT += dt; pl->m_gameState.m_cameraAngle = std::sin(drunkT * 2.2f) * 28.0f; },
-        [](PlayLayer* pl) { pl->m_gameState.m_cameraAngle = 0.0f; }
+        [](PlayLayer* pl, float dt) {
+            drunkT += dt;
+            pl->m_gameState.m_cameraAngle = EventManager::get().currentCameraAngle + std::sin(drunkT * 2.2f) * 28.0f;
+        },
+        [](PlayLayer* pl) {
+            pl->m_gameState.m_cameraAngle = EventManager::get().levelBaseline.cameraAngle;
+        }
     });
     events.push_back({
         "bulge", "Bulge", EventCategory::Visual, 30.0f, always,
