@@ -12,13 +12,21 @@ void EventManager::registerAllEvents() {
 void EventManager::update(PlayLayer* pl, float dt) {
     if (!modEnabled || !pl || pl->m_isPaused) return;
     float realDt = (pl->m_gameState.m_timeWarp > 0.0f) ? (dt / pl->m_gameState.m_timeWarp) : dt;
+    if (!activeEvents.empty()) safeModeTriggeredThisAttempt = true;
     for (int i = static_cast<int>(activeEvents.size()) - 1; i >= 0; --i) {
         auto& active = activeEvents[i];
-        active.remainingTime -= realDt;
+        if (!active.expiredWaitingForReset) {
+            active.remainingTime -= realDt;
+        }
         if (active.event.onUpdate) active.event.onUpdate(pl, realDt);
-        if (active.remainingTime <= 0.0f) {
-            if (active.event.onEnd) active.event.onEnd(pl);
-            activeEvents.erase(activeEvents.begin() + i);
+        if (!active.expiredWaitingForReset && active.remainingTime <= 0.0f) {
+            active.remainingTime = 0.0f;
+            if (active.event.category == EventCategory::Visual) {
+                if (active.event.onEnd) active.event.onEnd(pl);
+                activeEvents.erase(activeEvents.begin() + i);
+            } else {
+                active.expiredWaitingForReset = true;
+            }
         }
     }
     if (offlineMode) {
@@ -51,18 +59,35 @@ void EventManager::triggerRandomOfflineEvent(PlayLayer* pl) {
 void EventManager::activateEvent(PlayLayer* pl, const ChaosEvent& ev) {
     safeModeTriggeredThisAttempt = true;
     lastEventId = ev.id;
+    float catDuration = (ev.category == EventCategory::Player) ? 3.0f : 30.0f;
     if (ev.onStart) ev.onStart(pl);
     showEventBanner(pl, "Event: " + ev.name, ev.category, false);
-    if (ev.duration <= 0.0f) return;
     for (auto& active : activeEvents) {
         if (active.event.id == ev.id) {
-            active.remainingTime = ev.duration;
+            active.remainingTime = catDuration;
+            active.expiredWaitingForReset = false;
             return;
         }
     }
-    activeEvents.push_back({ ev, ev.duration });
+    activeEvents.push_back({ ev, catDuration, false });
 }
 void EventManager::onAttemptReset(PlayLayer* pl) {
+    isResettingAttempt = true;
+    for (int i = static_cast<int>(activeEvents.size()) - 1; i >= 0; --i) {
+        auto& active = activeEvents[i];
+        if (active.event.category == EventCategory::Player || active.event.category == EventCategory::Visual || active.expiredWaitingForReset) {
+            if (active.event.onEnd) active.event.onEnd(pl);
+            activeEvents.erase(activeEvents.begin() + i);
+        }
+    }
+    isResettingAttempt = false;
+    safeModeTriggeredThisAttempt = !activeEvents.empty();
+    currentCameraAngle = 0.0f;
+    if (pl) {
+        if (auto oldHud = pl->getChildByID("chaos-timer-hud"_spr)) oldHud->removeFromParent();
+    }
+}
+void EventManager::onLevelExit(PlayLayer* pl) {
     isResettingAttempt = true;
     for (auto& active : activeEvents) {
         if (active.event.onEnd) active.event.onEnd(pl);
@@ -76,16 +101,11 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
             obj->setPosition({ -9999.0f, -9999.0f });
         }
     }
+    spawnedObjects.clear();
     safeModeTriggeredThisAttempt = false;
     currentCameraAngle = 0.0f;
     if (pl) {
         if (auto oldHud = pl->getChildByID("chaos-timer-hud"_spr)) oldHud->removeFromParent();
-    }
-}
-void EventManager::onLevelExit(PlayLayer* pl) {
-    spawnedObjects.clear();
-    onAttemptReset(pl);
-    if (pl) {
         if (auto oldBanner = pl->getChildByID("chaos-banner"_spr)) oldBanner->removeFromParent();
     }
     offlineSpawnTimer = 5.0f;
@@ -108,15 +128,16 @@ void EventManager::showEventBanner(PlayLayer* pl, const std::string& text, Event
 void EventManager::updateTimerHUD(PlayLayer* pl) {
     if (!pl) return;
     if (auto old = pl->getChildByID("chaos-timer-hud"_spr)) old->removeFromParent();
-    if (activeEvents.empty()) return;
     auto winSize = CCDirector::get()->getWinSize();
     auto container = CCNode::create();
     container->setID("chaos-timer-hud"_spr);
     pl->addChild(container, 100);
     int row = 0;
     for (const auto& active : activeEvents) {
+        if (active.expiredWaitingForReset) continue;
+        float totalDur = (active.event.category == EventCategory::Player) ? 3.0f : 30.0f;
         float y = (winSize.height - 64.0f) - row++ * 26.0f;
-        float progress = std::clamp(active.remainingTime / active.event.duration, 0.0f, 1.0f);
+        float progress = std::clamp(active.remainingTime / totalDur, 0.0f, 1.0f);
         auto label = CCLabelBMFont::create(active.event.name.c_str(), "bigFont.fnt");
         label->setScale(0.32f);
         label->setPosition({ winSize.width / 2.0f, y + 9.0f });
@@ -130,6 +151,9 @@ void EventManager::updateTimerHUD(PlayLayer* pl) {
                 bar->setTextureRect({ 0.0f, 0.0f, fullW * progress, bar->getContentSize().height });
                 bar->setAnchorPoint({ 0.0f, 0.5f });
                 bar->setPosition({ 2.0f, groove->getContentSize().height / 2.0f });
+                if (active.event.category == EventCategory::Player) bar->setColor({ 255, 220, 60 });
+                else if (active.event.category == EventCategory::Gameplay) bar->setColor({ 80, 190, 255 });
+                else bar->setColor({ 255, 110, 200 });
                 groove->addChild(bar, -1);
             }
             container->addChild(groove);
