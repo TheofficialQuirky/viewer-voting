@@ -1,13 +1,18 @@
 #include "playerevents.hpp"
 #include <Geode/utils/random.hpp>
 using namespace geode::prelude;
-static void spawnInvisiblePortal(PlayLayer* pl, int objectID) {
+static void triggerPortalEffect(PlayLayer* pl, int objectID) {
     if (!pl || !pl->m_player1) return;
     auto* obj = GameObject::createWithKey(objectID);
     if (!obj) return;
     obj->setPosition(pl->m_player1->getPosition());
+    obj->setOpacity(0);
     obj->setVisible(false);
     pl->addObject(obj);
+    obj->activateObject(pl->m_player1);
+    if (pl->m_player2 && pl->m_gameState.m_isDualMode) {
+        obj->activateObject(pl->m_player2);
+    }
     EventManager::get().spawnedObjects.push_back(obj);
 }
 static void applyGamemode(PlayerObject* p, int mode) {
@@ -63,11 +68,11 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
             if (!pl->m_player1) return;
             bool isCurrentlyMini = pl->m_player1->m_vehicleSize < 0.9f;
             swappedToMini = !isCurrentlyMini;
-            spawnInvisiblePortal(pl, swappedToMini ? 101 : 99);
+            triggerPortalEffect(pl, swappedToMini ? 101 : 99);
         },
         nullptr,
         [](PlayLayer* pl) {
-            spawnInvisiblePortal(pl, swappedToMini ? 99 : 101);
+            triggerPortalEffect(pl, swappedToMini ? 99 : 101);
         }
     });
     events.push_back({
@@ -154,11 +159,11 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
         [](PlayLayer* pl) {
             int speedPortals[5] = { 200, 201, 202, 203, 1334 };
             int chosenID = speedPortals[utils::random::generate<int>(0, 4)];
-            spawnInvisiblePortal(pl, chosenID);
+            triggerPortalEffect(pl, chosenID);
         },
         nullptr,
         [](PlayLayer* pl) {
-            spawnInvisiblePortal(pl, 201);
+            triggerPortalEffect(pl, 201);
         }
     });
     events.push_back({
