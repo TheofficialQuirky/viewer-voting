@@ -11,7 +11,7 @@ void EventManager::registerAllEvents() {
 }
 static bool isEventActive(const std::vector<ActiveEvent>& list, const std::string& id) {
     for (const auto& a : list) {
-        if (!a.expiredWaitingForReset && !a.visualOnly && a.event.id == id) return true;
+        if (!a.visualOnly && a.event.id == id) return true;
     }
     return false;
 }
@@ -61,9 +61,7 @@ void EventManager::update(PlayLayer* pl, float dt) {
                     activeEvents.erase(activeEvents.begin() + i);
                     continue;
                 }
-                if (active.event.category == EventCategory::Gameplay) {
-                    active.expiredWaitingForReset = true;
-                } else {
+                if (active.event.category == EventCategory::Visual) {
                     std::string endedId = active.event.id;
                     if (active.event.onEnd) active.event.onEnd(pl);
                     activeEvents.erase(activeEvents.begin() + i);
@@ -73,12 +71,12 @@ void EventManager::update(PlayLayer* pl, float dt) {
                         pl->m_gameState.m_cameraOffset = levelBaseline.cameraOffset;
                     } else if ((endedId == "zoom_in" || endedId == "zoom_out") && !isEventActive(activeEvents, "zoom_in") && !isEventActive(activeEvents, "zoom_out")) {
                         pl->m_gameState.m_cameraZoom = levelBaseline.cameraZoom;
-                    } else if (endedId == "slower_timewarp" || endedId == "faster_timewarp" || endedId == "random_timewarp") {
-                        pl->m_gameState.m_timeWarp = levelBaseline.timeWarp;
                     } else if (pl->m_shaderLayer && levelBaseline.hasShaderState) {
                         pl->m_shaderLayer->m_state = levelBaseline.shaderState;
                     }
                     continue;
+                } else {
+                    active.expiredWaitingForReset = true;
                 }
             }
         }
@@ -139,8 +137,13 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
         auto& active = activeEvents[i];
         if (active.event.category == EventCategory::Player && !active.visualOnly) {
             if (active.event.onEnd) active.event.onEnd(pl);
-            active.visualOnly = true;
-        } else if (active.expiredWaitingForReset) {
+            if (active.expiredWaitingForReset) {
+                activeEvents.erase(activeEvents.begin() + i);
+            } else {
+                active.visualOnly = true;
+                active.expiredWaitingForReset = false;
+            }
+        } else if (active.event.category == EventCategory::Gameplay && active.expiredWaitingForReset) {
             if (active.event.onEnd) active.event.onEnd(pl);
             activeEvents.erase(activeEvents.begin() + i);
         }
