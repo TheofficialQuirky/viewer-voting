@@ -71,31 +71,25 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "lower_gravity", "Lower Gravity", EventCategory::Player, 20.0f, always,
         [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = 0.72f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = 0.72f;
+            if (pl->m_player1) pl->m_player1->m_gravityMod -= 0.25f;
+            if (pl->m_player2) pl->m_player2->m_gravityMod -= 0.25f;
         },
-        [](PlayLayer* pl, float) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = 0.72f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = 0.72f;
-        },
+        nullptr,
         [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = 1.0f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = 1.0f;
+            if (pl->m_player1) pl->m_player1->m_gravityMod += 0.25f;
+            if (pl->m_player2) pl->m_player2->m_gravityMod += 0.25f;
         }
     });
     events.push_back({
         "higher_gravity", "Higher Gravity", EventCategory::Player, 20.0f, always,
         [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = 1.35f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = 1.35f;
+            if (pl->m_player1) pl->m_player1->m_gravityMod += 0.25f;
+            if (pl->m_player2) pl->m_player2->m_gravityMod += 0.25f;
         },
-        [](PlayLayer* pl, float) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = 1.35f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = 1.35f;
-        },
+        nullptr,
         [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = 1.0f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = 1.0f;
+            if (pl->m_player1) pl->m_player1->m_gravityMod -= 0.25f;
+            if (pl->m_player2) pl->m_player2->m_gravityMod -= 0.25f;
         }
     });
     events.push_back({
