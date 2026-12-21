@@ -6,11 +6,8 @@ static void resetAllShaders(PlayLayer* pl) {
     if (!pl || !pl->m_shaderLayer) return;
     auto* s = pl->m_shaderLayer;
     s->m_state.m_bulgeValue = 0.0f;
-    s->m_state.m_pinchTargetX = 0.0f;
-    s->m_state.m_pinchTargetY = 0.0f;
-    s->m_state.m_pinchTargetEnabledX = false;
-    s->m_state.m_pinchTargetEnabledY = false;
-    s->m_state.m_pinchModifier = CCPoint{ 0.0f, 0.0f };
+    s->m_state.m_lensCircleSize = 0.0f;
+    s->m_state.m_lensCircleStrength = 0.0f;
     s->m_state.m_splitTargetRows = 0.0;
     s->m_state.m_splitTargetCols = 0.0;
     s->m_state.m_splitActive = false;
@@ -78,10 +75,10 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
         [](PlayLayer* pl) { if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_bulgeValue = 0.0f; }
     });
     events.push_back({
-        "pinch", "Pinch", EventCategory::Visual, 20.0f, always,
+        "lens_circle", "Lens Circle", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { auto win = CCDirector::sharedDirector()->getWinSize(); s->m_state.m_usesShaders = true; s->m_state.m_pinchTargetX = 0.35f; s->m_state.m_pinchTargetY = 0.35f; s->m_state.m_pinchTargetEnabledX = true; s->m_state.m_pinchTargetEnabledY = true; s->m_state.m_pinchModifier = CCPoint{ 1.0f, 1.0f }; s->m_state.m_pinchRadius = 110.0f; s->m_state.m_pinchCenter = CCPoint{ win.width / 2.0f, win.height / 2.0f }; } },
-        [](PlayLayer* pl) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_pinchTargetX = 0.0f; s->m_state.m_pinchTargetY = 0.0f; s->m_state.m_pinchTargetEnabledX = false; s->m_state.m_pinchTargetEnabledY = false; s->m_state.m_pinchModifier = CCPoint{ 0.0f, 0.0f }; } }
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_lensCircleSize = 0.35f; s->m_state.m_lensCircleFade = 0.25f; s->m_state.m_lensCircleStrength = 1.0f; s->m_state.m_lensCircleCenter = CCPoint{ 0.5f, 0.5f }; s->m_state.m_lensCircleTint = ccColor3B{ 0, 0, 0 }; } },
+        [](PlayLayer* pl) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_lensCircleSize = 0.0f; s->m_state.m_lensCircleStrength = 0.0f; } }
     });
     events.push_back({
         "split_screen", "Split Screen", EventCategory::Visual, 20.0f, always,
@@ -157,7 +154,7 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
             if (!s) return;
             s->m_state.m_usesShaders = true;
             if (randomShaderIdx == 0) { s->m_state.m_bulgeValue = 0.65f; s->m_state.m_bulgeRadius = 0.85f; s->m_state.m_bulgeCenter = CCPoint{ 0.5f, 0.5f }; }
-            else if (randomShaderIdx == 1) { auto win = CCDirector::sharedDirector()->getWinSize(); s->m_state.m_pinchTargetX = 0.35f; s->m_state.m_pinchTargetY = 0.35f; s->m_state.m_pinchTargetEnabledX = true; s->m_state.m_pinchTargetEnabledY = true; s->m_state.m_pinchModifier = CCPoint{ 1.0f, 1.0f }; s->m_state.m_pinchRadius = 110.0f; s->m_state.m_pinchCenter = CCPoint{ win.width / 2.0f, win.height / 2.0f }; }
+            else if (randomShaderIdx == 1) { s->m_state.m_lensCircleSize = 0.35f; s->m_state.m_lensCircleFade = 0.25f; s->m_state.m_lensCircleStrength = 1.0f; s->m_state.m_lensCircleCenter = CCPoint{ 0.5f, 0.5f }; s->m_state.m_lensCircleTint = ccColor3B{ 0, 0, 0 }; }
             else if (randomShaderIdx == 2) { s->m_state.m_splitTargetRows = 1.0; s->m_state.m_splitTargetCols = 1.0; s->m_state.m_splitActive = true; }
             else if (randomShaderIdx == 3) { s->m_state.m_pixelateTargetX = 4.5f; s->m_state.m_pixelateTargetY = 4.5f; s->m_state.m_pixelatePixelating = true; }
             else if (randomShaderIdx == 4) { s->m_state.m_motionBlurTargetX = 0.25f; s->m_state.m_motionBlurTargetY = 0.0f; s->m_state.m_motionBlurSpeedX = 1.0f; s->m_state.m_motionBlurSpeedY = 0.0f; }
