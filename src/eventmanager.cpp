@@ -1,48 +1,13 @@
 #include "eventmanager.hpp"
 #include "playerevents.hpp"
+#include "visualevents.hpp"
 #include <Geode/utils/random.hpp>
 #include <cmath>
 using namespace geode::prelude;
 void EventManager::registerAllEvents() {
     allEvents.clear();
     registerPlayerEvents(allEvents);
-    auto always = [](PlayLayer*) { return true; };
-    allEvents.push_back({
-        "rotate_camera", "Rotate Camera", EventCategory::Visual, 20.0f, always,
-        [this](PlayLayer* pl) {
-            currentCameraAngle = utils::random::generate(45.0f, 315.0f);
-            pl->m_gameState.m_cameraAngle = currentCameraAngle;
-        },
-        [this](PlayLayer* pl, float) { pl->m_gameState.m_cameraAngle = currentCameraAngle; },
-        [this](PlayLayer* pl) { currentCameraAngle = pl->m_gameState.m_cameraAngle = 0.0f; }
-    });
-    allEvents.push_back({
-        "drunk_player", "Drunk Player", EventCategory::Visual, 20.0f, always,
-        nullptr,
-        [](PlayLayer* pl, float dt) {
-            static float t = 0.0f;
-            t += dt;
-            pl->m_gameState.m_cameraAngle = std::sin(t * 2.2f) * 28.0f;
-        },
-        [](PlayLayer* pl) { pl->m_gameState.m_cameraAngle = 0.0f; }
-    });
-    auto setBulge = [](PlayLayer* pl, float val) {
-        if (!pl->m_shaderLayer) return;
-        pl->m_shaderLayer->m_state.m_bulgeValue = val;
-        if (val > 0.0f) pl->m_shaderLayer->m_state.m_bulgeRadius = 0.85f;
-    };
-    allEvents.push_back({
-        "bulge", "Bulge", EventCategory::Visual, 20.0f, always,
-        [setBulge](PlayLayer* pl) { setBulge(pl, 0.65f); },
-        [setBulge](PlayLayer* pl, float) { setBulge(pl, 0.65f); },
-        [setBulge](PlayLayer* pl) { setBulge(pl, 0.0f); }
-    });
-    allEvents.push_back({
-        "zoom_in", "Zoom In", EventCategory::Visual, 20.0f, always,
-        [](PlayLayer* pl) { pl->m_gameState.m_cameraZoom = 1.55f; },
-        [](PlayLayer* pl, float) { pl->m_gameState.m_cameraZoom = 1.55f; },
-        [](PlayLayer* pl) { pl->m_gameState.m_cameraZoom = 1.0f; }
-    });
+    registerVisualEvents(allEvents);
 }
 void EventManager::update(PlayLayer* pl, float dt) {
     if (!modEnabled || !pl || pl->m_isPaused) return;
