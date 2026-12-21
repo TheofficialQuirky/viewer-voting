@@ -124,24 +124,24 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
     });
     events.push_back({
         "slower_timewarp", "Slower Timewarp", EventCategory::Player, 20.0f, always,
-        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp = 0.72f; },
-        [](PlayLayer* pl, float) { pl->m_gameState.m_timeWarp = 0.72f; },
-        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp = 1.0f; }
+        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp *= 0.75f; },
+        nullptr,
+        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp /= 0.75f; }
     });
     events.push_back({
         "faster_timewarp", "Faster Timewarp", EventCategory::Player, 20.0f, always,
-        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp = 1.32f; },
-        [](PlayLayer* pl, float) { pl->m_gameState.m_timeWarp = 1.32f; },
-        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp = 1.0f; }
+        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp *= 1.25f; },
+        nullptr,
+        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp /= 1.25f; }
     });
     events.push_back({
         "random_timewarp", "Random Timewarp", EventCategory::Player, 20.0f, always,
         [](PlayLayer* pl) {
             chosenTimewarp = utils::random::generate(0.65f, 1.4f);
-            pl->m_gameState.m_timeWarp = chosenTimewarp;
+            pl->m_gameState.m_timeWarp *= chosenTimewarp;
         },
-        [](PlayLayer* pl, float) { pl->m_gameState.m_timeWarp = chosenTimewarp; },
-        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp = 1.0f; }
+        nullptr,
+        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp /= chosenTimewarp; }
     });
     events.push_back({
         "random_speed", "Random Speed", EventCategory::Player, 20.0f, always,
