@@ -6,8 +6,8 @@ static void resetAllShaders(PlayLayer* pl) {
     if (!pl || !pl->m_shaderLayer) return;
     auto* s = pl->m_shaderLayer;
     s->m_state.m_bulgeValue = 0.0f;
-    s->m_state.m_splitTargetRows = 1.0;
-    s->m_state.m_splitTargetCols = 1.0;
+    s->m_state.m_splitTargetRows = 0.0;
+    s->m_state.m_splitTargetCols = 0.0;
     s->m_state.m_splitActive = false;
     s->m_state.m_pixelateTargetX = 0.0f;
     s->m_state.m_pixelateTargetY = 0.0f;
@@ -101,8 +101,8 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "split_screen", "Split Screen", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_splitTargetRows = 2.0; s->m_state.m_splitTargetCols = 2.0; s->m_state.m_splitActive = true; } },
-        [](PlayLayer* pl) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_splitTargetRows = 1.0; s->m_state.m_splitTargetCols = 1.0; s->m_state.m_splitActive = false; } }
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_splitTargetRows = 1.0; s->m_state.m_splitTargetCols = 1.0; s->m_state.m_splitActive = true; } },
+        [](PlayLayer* pl) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_splitTargetRows = 0.0; s->m_state.m_splitTargetCols = 0.0; s->m_state.m_splitActive = false; } }
     });
     events.push_back({
         "pixelate", "Pixelate", EventCategory::Visual, 20.0f, always,
