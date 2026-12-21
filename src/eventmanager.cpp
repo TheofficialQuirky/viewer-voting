@@ -13,21 +13,32 @@ void EventManager::update(PlayLayer* pl, float dt) {
     if (!modEnabled || !pl || pl->m_isPaused) return;
     float realDt = (pl->m_gameState.m_timeWarp > 0.0f) ? (dt / pl->m_gameState.m_timeWarp) : dt;
     if (!activeEvents.empty()) safeModeTriggeredThisAttempt = true;
+    bool hasActiveVisual = false;
+    bool hasHidePlayer = false;
     for (int i = static_cast<int>(activeEvents.size()) - 1; i >= 0; --i) {
         auto& active = activeEvents[i];
         if (!active.expiredWaitingForReset) {
             active.remainingTime -= realDt;
-        }
-        if (active.event.onUpdate) active.event.onUpdate(pl, realDt);
-        if (!active.expiredWaitingForReset && active.remainingTime <= 0.0f) {
-            active.remainingTime = 0.0f;
-            if (active.event.category == EventCategory::Visual) {
-                if (active.event.onEnd) active.event.onEnd(pl);
-                activeEvents.erase(activeEvents.begin() + i);
-            } else {
-                active.expiredWaitingForReset = true;
+            if (active.remainingTime <= 0.0f) {
+                active.remainingTime = 0.0f;
+                if (active.event.category == EventCategory::Gameplay) {
+                    active.expiredWaitingForReset = true;
+                } else {
+                    if (active.event.onEnd) active.event.onEnd(pl);
+                    activeEvents.erase(activeEvents.begin() + i);
+                    continue;
+                }
             }
         }
+        if (active.event.onUpdate) active.event.onUpdate(pl, realDt);
+        if (active.event.category == EventCategory::Visual) hasActiveVisual = true;
+        if (active.event.id == "hide_player") hasHidePlayer = true;
+    }
+    if (!hasActiveVisual) {
+        resetAllShaders(pl);
+    }
+    if (!hasHidePlayer && pl->m_player1 && !pl->m_player1->isVisible()) {
+        pl->m_player1->setVisible(true);
     }
     if (offlineMode) {
         offlineSpawnTimer -= realDt;
@@ -90,6 +101,7 @@ void EventManager::onLevelExit(PlayLayer* pl) {
     }
     activeEvents.clear();
     isResettingAttempt = false;
+    resetAllShaders(pl);
     for (auto* obj : spawnedObjects) {
         if (obj) {
             obj->setOpacity(0);
