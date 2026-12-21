@@ -46,17 +46,18 @@ void EventManager::registerAllEvents() {
 }
 void EventManager::update(PlayLayer* pl, float dt) {
     if (!modEnabled || !pl || pl->m_isPaused) return;
+    float realDt = (pl->m_gameState.m_timeWarp > 0.0f) ? (dt / pl->m_gameState.m_timeWarp) : dt;
     for (int i = static_cast<int>(activeEvents.size()) - 1; i >= 0; --i) {
         auto& active = activeEvents[i];
-        active.remainingTime -= dt;
-        if (active.event.onUpdate) active.event.onUpdate(pl, dt);
+        active.remainingTime -= realDt;
+        if (active.event.onUpdate) active.event.onUpdate(pl, realDt);
         if (active.remainingTime <= 0.0f) {
             if (active.event.onEnd) active.event.onEnd(pl);
             activeEvents.erase(activeEvents.begin() + i);
         }
     }
     if (offlineMode) {
-        offlineSpawnTimer -= dt;
+        offlineSpawnTimer -= realDt;
         if (offlineSpawnTimer > 0.0f && offlineSpawnTimer <= 3.0f) {
             int sec = static_cast<int>(std::ceil(offlineSpawnTimer));
             if (sec != lastCountdownSecond && sec >= 1 && sec <= 3) {
@@ -118,7 +119,7 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
 void EventManager::onLevelExit(PlayLayer* pl) {
     spawnedObjects.clear();
     onAttemptReset(pl);
-    offlineSpawnTimer = 0.0f;
+    offlineSpawnTimer = 3.0f;
     lastCountdownSecond = -1;
 }
 void EventManager::showEventBanner(PlayLayer* pl, const std::string& text, EventCategory, bool isWarning) {
