@@ -75,17 +75,13 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
     isResettingAttempt = true;
     for (int i = static_cast<int>(activeEvents.size()) - 1; i >= 0; --i) {
         auto& active = activeEvents[i];
-        if (active.event.category == EventCategory::Player || active.event.category == EventCategory::Visual || active.expiredWaitingForReset) {
+        if (active.event.category == EventCategory::Player || active.expiredWaitingForReset) {
             if (active.event.onEnd) active.event.onEnd(pl);
             activeEvents.erase(activeEvents.begin() + i);
         }
     }
     isResettingAttempt = false;
     safeModeTriggeredThisAttempt = !activeEvents.empty();
-    currentCameraAngle = 0.0f;
-    if (pl) {
-        if (auto oldHud = pl->getChildByID("chaos-timer-hud"_spr)) oldHud->removeFromParent();
-    }
 }
 void EventManager::onLevelExit(PlayLayer* pl) {
     isResettingAttempt = true;
