@@ -17,6 +17,8 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
     static float chosenTimewarp = 1.0f;
     static float chosenSpeed = 0.9f;
     static bool swappedToMini = false;
+    static bool flippedGravityState = false;
+    static bool mirroredState = false;
     auto always = [](PlayLayer*) { return true; };
     events.push_back({
         "hide_player", "Hide Player", EventCategory::Player, 20.0f, always,
@@ -53,8 +55,7 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
         "switch_size", "Switch Size", EventCategory::Player, 20.0f, always,
         [](PlayLayer* pl) {
             if (!pl->m_player1) return;
-            bool isCurrentlyMini = pl->m_player1->m_vehicleSize < 0.9f;
-            swappedToMini = !isCurrentlyMini;
+            swappedToMini = !(pl->m_player1->m_vehicleSize < 0.9f);
             pl->m_player1->togglePlayerScale(swappedToMini, true);
             if (pl->m_player2) pl->m_player2->togglePlayerScale(swappedToMini, true);
         },
@@ -116,13 +117,15 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "flip_gravity", "Flip Gravity", EventCategory::Player, 20.0f, always,
         [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->flipGravity(!pl->m_player1->m_isUpsideDown, true);
-            if (pl->m_player2) pl->m_player2->flipGravity(!pl->m_player2->m_isUpsideDown, true);
+            if (!pl->m_player1) return;
+            flippedGravityState = !pl->m_player1->m_isUpsideDown;
+            pl->m_player1->flipGravity(flippedGravityState, true);
+            if (pl->m_player2) pl->m_player2->flipGravity(flippedGravityState, true);
         },
         nullptr,
         [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->flipGravity(!pl->m_player1->m_isUpsideDown, true);
-            if (pl->m_player2) pl->m_player2->flipGravity(!pl->m_player2->m_isUpsideDown, true);
+            if (pl->m_player1) pl->m_player1->flipGravity(!flippedGravityState, true);
+            if (pl->m_player2) pl->m_player2->flipGravity(!flippedGravityState, true);
         }
     });
     events.push_back({
@@ -165,8 +168,13 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
     });
     events.push_back({
         "mirror_portal", "Mirror Portal", EventCategory::Player, 20.0f, always,
-        [](PlayLayer* pl) { pl->toggleFlipped(!pl->m_gameState.m_isDualMode, false); },
+        [](PlayLayer* pl) {
+            mirroredState = !pl->m_gameState.m_isFlipped;
+            pl->toggleFlipped(mirroredState, false);
+        },
         nullptr,
-        [](PlayLayer* pl) { pl->toggleFlipped(false, false); }
+        [](PlayLayer* pl) {
+            pl->toggleFlipped(!mirroredState, false);
+        }
     });
 }
