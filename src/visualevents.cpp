@@ -105,7 +105,7 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "hue_shift", "Hue Shift", EventCategory::Visual, 20.0f, always,
         [](PlayLayer*) { chosenHue = utils::random::generate(45.0f, 315.0f); },
-        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_hueShiftDegrees = std::fmod(s->m_state.m_hueShiftDegrees + chosenHue, 360.0f); } },
+        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_hueShiftDegrees = chosenHue; } },
         [](PlayLayer* pl) { chosenHue = 0.0f; if (pl->m_shaderLayer) pl->m_shaderLayer->m_state.m_hueShiftDegrees = 0.0f; }
     });
     events.push_back({
@@ -135,7 +135,7 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "chromatic_glitch", "Chromatic Glitch", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float dt) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_cGEnable = true; s->m_state.m_cGActive = true; s->m_state.m_cGTime += dt; s->m_state.m_cGSpeed = 1.2f; s->m_state.m_cGRGBOffset = 0.03f; s->m_state.m_cGStrength = 0.65f; s->m_state.m_cGSegmentHeight = 0.1f; s->m_state.m_cGLineThickness = 0.02f; s->m_state.m_cGLineStrength = 0.4f; } },
+        [](PlayLayer* pl, float dt) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_cGEnable = true; s->m_state.m_cGActive = true; s->m_state.m_cGTime += dt; s->m_state.m_cGSpeed = 2.0f; s->m_state.m_cGRGBOffset = 0.085f; s->m_state.m_cGStrength = 1.0f; s->m_state.m_cGSegmentHeight = 0.15f; s->m_state.m_cGLineThickness = 0.04f; s->m_state.m_cGLineStrength = 0.75f; } },
         [](PlayLayer* pl) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_cGEnable = false; s->m_state.m_cGActive = false; s->m_state.m_cGStrength = 0.0f; } }
     });
     events.push_back({
@@ -157,12 +157,12 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
             else if (randomShaderIdx == 3) { s->m_state.m_pixelateTargetX = 4.5f; s->m_state.m_pixelateTargetY = 4.5f; s->m_state.m_pixelatePixelating = true; }
             else if (randomShaderIdx == 4) { s->m_state.m_motionBlurTargetX = 0.25f; s->m_state.m_motionBlurTargetY = 0.0f; s->m_state.m_motionBlurSpeedX = 1.0f; s->m_state.m_motionBlurSpeedY = 0.0f; }
             else if (randomShaderIdx == 5) { s->m_state.m_radialBlurSize = std::max(s->m_state.m_radialBlurSize, 0.55f); s->m_state.m_radialBlurFade = 0.5f; s->m_state.m_radialBlurCenter = CCPoint{ 0.5f, 0.5f }; }
-            else if (randomShaderIdx == 6) { s->m_state.m_hueShiftDegrees = std::fmod(s->m_state.m_hueShiftDegrees + chosenHue, 360.0f); }
+            else if (randomShaderIdx == 6) { s->m_state.m_hueShiftDegrees = chosenHue; }
             else if (randomShaderIdx == 7) { s->m_state.m_grayscaleValue = std::max(s->m_state.m_grayscaleValue, 1.0f); s->m_state.m_grayscaleTint = ccColor3B{ 255, 255, 255 }; }
             else if (randomShaderIdx == 8) { s->m_state.m_sepiaValue = std::max(s->m_state.m_sepiaValue, 1.0f); }
             else if (randomShaderIdx == 9) { s->m_state.m_glitchStrength = std::max(s->m_state.m_glitchStrength, 1.0f); s->m_state.m_glitchSpeed = 1.5f; s->m_state.m_glitchSliceHeight = 0.14f; s->m_state.m_glitchMaxSliceXOff = 0.35f; s->m_state.m_glitchMaxColXOff = 0.18f; s->m_state.m_glitchMaxColYOff = 0.18f; }
             else if (randomShaderIdx == 10) { s->m_state.m_chromaticTargetX = 0.04f; s->m_state.m_chromaticTargetY = 0.015f; }
-            else if (randomShaderIdx == 11) { s->m_state.m_cGEnable = true; s->m_state.m_cGActive = true; s->m_state.m_cGTime += dt; s->m_state.m_cGSpeed = 1.2f; s->m_state.m_cGRGBOffset = 0.03f; s->m_state.m_cGStrength = 0.65f; }
+            else if (randomShaderIdx == 11) { s->m_state.m_cGEnable = true; s->m_state.m_cGActive = true; s->m_state.m_cGTime += dt; s->m_state.m_cGSpeed = 2.0f; s->m_state.m_cGRGBOffset = 0.085f; s->m_state.m_cGStrength = 1.0f; s->m_state.m_cGSegmentHeight = 0.15f; s->m_state.m_cGLineThickness = 0.04f; s->m_state.m_cGLineStrength = 0.75f; }
             else { s->m_state.m_invertColorEditRGB = 1.0f; s->m_state.m_invertColorR = 1.0f; s->m_state.m_invertColorG = 1.0f; s->m_state.m_invertColorB = 1.0f; }
         },
         [](PlayLayer* pl) { resetAllShaders(pl); }
