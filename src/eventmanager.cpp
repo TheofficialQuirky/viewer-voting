@@ -9,11 +9,47 @@ void EventManager::registerAllEvents() {
     registerPlayerEvents(allEvents);
     registerVisualEvents(allEvents);
 }
+static bool isEventActive(const std::vector<ActiveEvent>& list, const std::string& id) {
+    for (const auto& a : list) {
+        if (!a.expiredWaitingForReset && !a.visualOnly && a.event.id == id) return true;
+    }
+    return false;
+}
 void EventManager::update(PlayLayer* pl, float dt) {
-    if (!modEnabled || !pl || pl->m_isPaused) return;
-    float realDt = (pl->m_gameState.m_timeWarp > 0.0f) ? (dt / pl->m_gameState.m_timeWarp) : dt;
-    if (!activeEvents.empty()) safeModeTriggeredThisAttempt = true;
-    bool hasActiveVisual = false;
+    if (!modEnabled || !pl) return;
+    if (pl != trackedPlayLayer) {
+        trackedPlayLayer = pl;
+        onLevelExit(pl);
+    }
+    if (pl->m_isPaused) return;
+    bool camAngleOverridden = isEventActive(activeEvents, "rotate_camera") || isEventActive(activeEvents, "drunk_player");
+    bool camOffsetOverridden = isEventActive(activeEvents, "offset_camera");
+    bool camZoomOverridden = isEventActive(activeEvents, "zoom_in") || isEventActive(activeEvents, "zoom_out");
+    bool timeWarpOverridden = isEventActive(activeEvents, "slower_timewarp") || isEventActive(activeEvents, "faster_timewarp") || isEventActive(activeEvents, "random_timewarp");
+    bool anyVisualShader = false;
+    for (const auto& a : activeEvents) {
+        if (!a.expiredWaitingForReset && !a.visualOnly && a.event.category == EventCategory::Visual && a.event.id != "rotate_camera" && a.event.id != "drunk_player" && a.event.id != "offset_camera" && a.event.id != "zoom_in" && a.event.id != "zoom_out") {
+            anyVisualShader = true;
+            break;
+        }
+    }
+    if (!camAngleOverridden) levelBaseline.cameraAngle = pl->m_gameState.m_cameraAngle;
+    if (!camOffsetOverridden) levelBaseline.cameraOffset = pl->m_gameState.m_cameraOffset;
+    if (!camZoomOverridden) levelBaseline.cameraZoom = pl->m_gameState.m_cameraZoom;
+    if (!timeWarpOverridden) levelBaseline.timeWarp = pl->m_gameState.m_timeWarp;
+    if (!anyVisualShader && pl->m_shaderLayer) {
+        levelBaseline.shaderState = pl->m_shaderLayer->m_state;
+        levelBaseline.hasShaderState = true;
+    }
+    float realDt = (levelBaseline.timeWarp > 0.0f) ? (dt / levelBaseline.timeWarp) : dt;
+    bool anyGameplayEffectActive = false;
+    for (const auto& a : activeEvents) {
+        if (!a.visualOnly) {
+            anyGameplayEffectActive = true;
+            break;
+        }
+    }
+    if (anyGameplayEffectActive) safeModeTriggeredThisAttempt = true;
     bool hasHidePlayer = false;
     for (int i = static_cast<int>(activeEvents.size()) - 1; i >= 0; --i) {
         auto& active = activeEvents[i];
@@ -21,21 +57,35 @@ void EventManager::update(PlayLayer* pl, float dt) {
             active.remainingTime -= realDt;
             if (active.remainingTime <= 0.0f) {
                 active.remainingTime = 0.0f;
+                if (active.visualOnly) {
+                    activeEvents.erase(activeEvents.begin() + i);
+                    continue;
+                }
                 if (active.event.category == EventCategory::Gameplay) {
                     active.expiredWaitingForReset = true;
                 } else {
+                    std::string endedId = active.event.id;
                     if (active.event.onEnd) active.event.onEnd(pl);
                     activeEvents.erase(activeEvents.begin() + i);
+                    if ((endedId == "rotate_camera" || endedId == "drunk_player") && !isEventActive(activeEvents, "rotate_camera") && !isEventActive(activeEvents, "drunk_player")) {
+                        pl->m_gameState.m_cameraAngle = levelBaseline.cameraAngle;
+                    } else if (endedId == "offset_camera") {
+                        pl->m_gameState.m_cameraOffset = levelBaseline.cameraOffset;
+                    } else if ((endedId == "zoom_in" || endedId == "zoom_out") && !isEventActive(activeEvents, "zoom_in") && !isEventActive(activeEvents, "zoom_out")) {
+                        pl->m_gameState.m_cameraZoom = levelBaseline.cameraZoom;
+                    } else if (endedId == "slower_timewarp" || endedId == "faster_timewarp" || endedId == "random_timewarp") {
+                        pl->m_gameState.m_timeWarp = levelBaseline.timeWarp;
+                    } else if (pl->m_shaderLayer && levelBaseline.hasShaderState) {
+                        pl->m_shaderLayer->m_state = levelBaseline.shaderState;
+                    }
                     continue;
                 }
             }
         }
-        if (active.event.onUpdate) active.event.onUpdate(pl, realDt);
-        if (active.event.category == EventCategory::Visual) hasActiveVisual = true;
-        if (active.event.id == "hide_player") hasHidePlayer = true;
-    }
-    if (!hasActiveVisual) {
-        resetAllShaders(pl);
+        if (!active.visualOnly) {
+            if (active.event.onUpdate) active.event.onUpdate(pl, realDt);
+            if (active.event.id == "hide_player") hasHidePlayer = true;
+        }
     }
     if (!hasHidePlayer && pl->m_player1 && !pl->m_player1->isVisible()) {
         pl->m_player1->setVisible(true);
@@ -77,31 +127,43 @@ void EventManager::activateEvent(PlayLayer* pl, const ChaosEvent& ev) {
         if (active.event.id == ev.id) {
             active.remainingTime = catDuration;
             active.expiredWaitingForReset = false;
+            active.visualOnly = false;
             return;
         }
     }
-    activeEvents.push_back({ ev, catDuration, false });
+    activeEvents.push_back({ ev, catDuration, false, false });
 }
 void EventManager::onAttemptReset(PlayLayer* pl) {
     isResettingAttempt = true;
     for (int i = static_cast<int>(activeEvents.size()) - 1; i >= 0; --i) {
         auto& active = activeEvents[i];
-        if (active.event.category == EventCategory::Player || active.expiredWaitingForReset) {
+        if (active.event.category == EventCategory::Player && !active.visualOnly) {
+            if (active.event.onEnd) active.event.onEnd(pl);
+            active.visualOnly = true;
+        } else if (active.expiredWaitingForReset) {
             if (active.event.onEnd) active.event.onEnd(pl);
             activeEvents.erase(activeEvents.begin() + i);
         }
     }
     isResettingAttempt = false;
-    safeModeTriggeredThisAttempt = !activeEvents.empty();
+    bool anyGameplayEffectActive = false;
+    for (const auto& a : activeEvents) {
+        if (!a.visualOnly) {
+            anyGameplayEffectActive = true;
+            break;
+        }
+    }
+    safeModeTriggeredThisAttempt = anyGameplayEffectActive;
 }
 void EventManager::onLevelExit(PlayLayer* pl) {
     isResettingAttempt = true;
     for (auto& active : activeEvents) {
-        if (active.event.onEnd) active.event.onEnd(pl);
+        if (!active.visualOnly && active.event.onEnd) active.event.onEnd(pl);
     }
     activeEvents.clear();
     isResettingAttempt = false;
     resetAllShaders(pl);
+    levelBaseline = LevelBaselineState{};
     for (auto* obj : spawnedObjects) {
         if (obj) {
             obj->setOpacity(0);
