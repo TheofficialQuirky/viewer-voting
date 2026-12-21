@@ -31,6 +31,22 @@ static void resetAllShaders(PlayLayer* pl) {
     s->m_state.m_invertColorG = 0.0f;
     s->m_state.m_invertColorB = 0.0f;
 }
+static void applyPlayerLensCircle(PlayLayer* pl) {
+    auto* s = pl->m_shaderLayer;
+    if (!s) return;
+    s->m_state.m_usesShaders = true;
+    s->m_state.m_lensCircleSize = 0.22f;
+    s->m_state.m_lensCircleFade = 0.14f;
+    s->m_state.m_lensCircleStrength = 1.0f;
+    s->m_state.m_lensCircleRelative = false;
+    s->m_state.m_lensCircleTint = ccColor3B{ 0, 0, 0 };
+    if (pl->m_player1 && pl->m_objectLayer) {
+        s->m_state.m_lensCircleCenter = pl->m_objectLayer->convertToWorldSpace(pl->m_player1->getPosition());
+    } else {
+        auto win = CCDirector::sharedDirector()->getWinSize();
+        s->m_state.m_lensCircleCenter = CCPoint{ win.width / 2.0f, win.height / 2.0f };
+    }
+}
 void registerVisualEvents(std::vector<ChaosEvent>& events) {
     static float camAngle = 0.0f;
     static float chosenHue = 0.0f;
@@ -77,7 +93,7 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "lens_circle", "Lens Circle", EventCategory::Visual, 20.0f, always,
         nullptr,
-        [](PlayLayer* pl, float) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_usesShaders = true; s->m_state.m_lensCircleSize = 0.35f; s->m_state.m_lensCircleFade = 0.25f; s->m_state.m_lensCircleStrength = 1.0f; s->m_state.m_lensCircleCenter = CCPoint{ 0.5f, 0.5f }; s->m_state.m_lensCircleTint = ccColor3B{ 0, 0, 0 }; } },
+        [](PlayLayer* pl, float) { applyPlayerLensCircle(pl); },
         [](PlayLayer* pl) { if (auto* s = pl->m_shaderLayer) { s->m_state.m_lensCircleSize = 0.0f; s->m_state.m_lensCircleStrength = 0.0f; } }
     });
     events.push_back({
@@ -154,7 +170,7 @@ void registerVisualEvents(std::vector<ChaosEvent>& events) {
             if (!s) return;
             s->m_state.m_usesShaders = true;
             if (randomShaderIdx == 0) { s->m_state.m_bulgeValue = 0.65f; s->m_state.m_bulgeRadius = 0.85f; s->m_state.m_bulgeCenter = CCPoint{ 0.5f, 0.5f }; }
-            else if (randomShaderIdx == 1) { s->m_state.m_lensCircleSize = 0.35f; s->m_state.m_lensCircleFade = 0.25f; s->m_state.m_lensCircleStrength = 1.0f; s->m_state.m_lensCircleCenter = CCPoint{ 0.5f, 0.5f }; s->m_state.m_lensCircleTint = ccColor3B{ 0, 0, 0 }; }
+            else if (randomShaderIdx == 1) { applyPlayerLensCircle(pl); }
             else if (randomShaderIdx == 2) { s->m_state.m_splitTargetRows = 1.0; s->m_state.m_splitTargetCols = 1.0; s->m_state.m_splitActive = true; }
             else if (randomShaderIdx == 3) { s->m_state.m_pixelateTargetX = 4.5f; s->m_state.m_pixelateTargetY = 4.5f; s->m_state.m_pixelatePixelating = true; }
             else if (randomShaderIdx == 4) { s->m_state.m_motionBlurTargetX = 0.25f; s->m_state.m_motionBlurTargetY = 0.0f; s->m_state.m_motionBlurSpeedX = 1.0f; s->m_state.m_motionBlurSpeedY = 0.0f; }
