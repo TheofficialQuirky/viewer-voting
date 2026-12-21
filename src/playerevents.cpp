@@ -1,21 +1,19 @@
 #include "playerevents.hpp"
 #include <Geode/utils/random.hpp>
 using namespace geode::prelude;
-static void applyGamemode(PlayerObject* p, int mode) {
-    if (!p) return;
-    p->toggleFlyMode(mode == 1, false);
-    p->toggleBirdMode(mode == 2, false);
-    p->toggleRollMode(mode == 3, false);
-    p->toggleDartMode(mode == 4, false);
-    p->toggleRobotMode(mode == 5, false);
-    p->toggleSpiderMode(mode == 6, false);
-    p->toggleSwingMode(mode == 7, false);
+static void spawnInvisiblePortal(PlayLayer* pl, int objectID) {
+    if (!pl || !pl->m_player1) return;
+    auto* obj = GameObject::createWithKey(objectID);
+    if (!obj) return;
+    obj->setPosition(pl->m_player1->getPosition() + CCPoint{ 8.0f, 0.0f });
+    obj->setOpacity(0);
+    obj->setVisible(false);
+    pl->addObject(obj);
+    EventManager::get().spawnedObjects.push_back(obj);
 }
 void registerPlayerEvents(std::vector<ChaosEvent>& events) {
-    static int chosenGamemode = 0;
     static float chosenGravity = 1.0f;
     static float chosenTimewarp = 1.0f;
-    static float chosenSpeed = 0.9f;
     static bool swappedToMini = false;
     static bool flippedGravityState = false;
     static bool mirroredState = false;
@@ -38,17 +36,12 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "random_gamemode", "Random Gamemode", EventCategory::Player, 20.0f, always,
         [](PlayLayer* pl) {
-            chosenGamemode = utils::random::generate<int>(0, 7);
-            applyGamemode(pl->m_player1, chosenGamemode);
-            applyGamemode(pl->m_player2, chosenGamemode);
+            int modePortals[8] = { 12, 13, 47, 111, 660, 745, 1331, 1933 };
+            spawnInvisiblePortal(pl, modePortals[utils::random::generate<int>(0, 7)]);
         },
-        [](PlayLayer* pl, float) {
-            applyGamemode(pl->m_player1, chosenGamemode);
-            applyGamemode(pl->m_player2, chosenGamemode);
-        },
+        nullptr,
         [](PlayLayer* pl) {
-            applyGamemode(pl->m_player1, 0);
-            applyGamemode(pl->m_player2, 0);
+            if (!EventManager::get().isResettingAttempt) spawnInvisiblePortal(pl, 12);
         }
     });
     events.push_back({
@@ -59,11 +52,9 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
             pl->m_player1->togglePlayerScale(swappedToMini, true);
             if (pl->m_player2) pl->m_player2->togglePlayerScale(swappedToMini, true);
         },
-        [](PlayLayer* pl, float) {
-            if (pl->m_player1) pl->m_player1->togglePlayerScale(swappedToMini, true);
-            if (pl->m_player2) pl->m_player2->togglePlayerScale(swappedToMini, true);
-        },
+        nullptr,
         [](PlayLayer* pl) {
+            if (EventManager::get().isResettingAttempt) return;
             if (pl->m_player1) pl->m_player1->togglePlayerScale(!swappedToMini, true);
             if (pl->m_player2) pl->m_player2->togglePlayerScale(!swappedToMini, true);
         }
@@ -71,38 +62,35 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
     events.push_back({
         "lower_gravity", "Lower Gravity", EventCategory::Player, 20.0f, always,
         [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod -= 0.25f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod -= 0.25f;
+            if (pl->m_player1) pl->m_player1->m_gravityMod -= 0.10f;
+            if (pl->m_player2) pl->m_player2->m_gravityMod -= 0.10f;
         },
         nullptr,
         [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod += 0.25f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod += 0.25f;
+            if (pl->m_player1) pl->m_player1->m_gravityMod += 0.10f;
+            if (pl->m_player2) pl->m_player2->m_gravityMod += 0.10f;
         }
     });
     events.push_back({
         "higher_gravity", "Higher Gravity", EventCategory::Player, 20.0f, always,
         [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod += 0.25f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod += 0.25f;
+            if (pl->m_player1) pl->m_player1->m_gravityMod += 0.10f;
+            if (pl->m_player2) pl->m_player2->m_gravityMod += 0.10f;
         },
         nullptr,
         [](PlayLayer* pl) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod -= 0.25f;
-            if (pl->m_player2) pl->m_player2->m_gravityMod -= 0.25f;
+            if (pl->m_player1) pl->m_player1->m_gravityMod -= 0.10f;
+            if (pl->m_player2) pl->m_player2->m_gravityMod -= 0.10f;
         }
     });
     events.push_back({
         "random_gravity", "Random Gravity", EventCategory::Player, 20.0f, always,
         [](PlayLayer* pl) {
-            chosenGravity = utils::random::generate(0.6f, 1.5f);
+            chosenGravity = utils::random::generate(0.75f, 1.3f);
             if (pl->m_player1) pl->m_player1->m_gravityMod = chosenGravity;
             if (pl->m_player2) pl->m_player2->m_gravityMod = chosenGravity;
         },
-        [](PlayLayer* pl, float) {
-            if (pl->m_player1) pl->m_player1->m_gravityMod = chosenGravity;
-            if (pl->m_player2) pl->m_player2->m_gravityMod = chosenGravity;
-        },
+        nullptr,
         [](PlayLayer* pl) {
             if (pl->m_player1) pl->m_player1->m_gravityMod = 1.0f;
             if (pl->m_player2) pl->m_player2->m_gravityMod = 1.0f;
@@ -118,44 +106,43 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
         },
         nullptr,
         [](PlayLayer* pl) {
+            if (EventManager::get().isResettingAttempt) return;
             if (pl->m_player1) pl->m_player1->flipGravity(!flippedGravityState, true);
             if (pl->m_player2) pl->m_player2->flipGravity(!flippedGravityState, true);
         }
     });
     events.push_back({
         "slower_timewarp", "Slower Timewarp", EventCategory::Player, 20.0f, always,
-        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp *= 0.75f; },
-        nullptr,
-        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp /= 0.75f; }
+        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp = 0.75f; },
+        [](PlayLayer* pl, float) { pl->m_gameState.m_timeWarp = 0.75f; },
+        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp = 1.0f; }
     });
     events.push_back({
         "faster_timewarp", "Faster Timewarp", EventCategory::Player, 20.0f, always,
-        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp *= 1.25f; },
-        nullptr,
-        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp /= 1.25f; }
+        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp = 1.25f; },
+        [](PlayLayer* pl, float) { pl->m_gameState.m_timeWarp = 1.25f; },
+        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp = 1.0f; }
     });
     events.push_back({
         "random_timewarp", "Random Timewarp", EventCategory::Player, 20.0f, always,
         [](PlayLayer* pl) {
-            chosenTimewarp = utils::random::generate(0.65f, 1.4f);
-            pl->m_gameState.m_timeWarp *= chosenTimewarp;
+            chosenTimewarp = utils::random::generate(0.7f, 1.35f);
+            pl->m_gameState.m_timeWarp = chosenTimewarp;
         },
-        nullptr,
-        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp /= chosenTimewarp; }
+        [](PlayLayer* pl, float) { pl->m_gameState.m_timeWarp = chosenTimewarp; },
+        [](PlayLayer* pl) { pl->m_gameState.m_timeWarp = 1.0f; }
     });
     events.push_back({
         "random_speed", "Random Speed", EventCategory::Player, 20.0f, always,
         [](PlayLayer* pl) {
             float speeds[5] = { 0.7f, 0.9f, 1.1f, 1.3f, 1.6f };
-            chosenSpeed = speeds[utils::random::generate<int>(0, 4)];
+            float chosenSpeed = speeds[utils::random::generate<int>(0, 4)];
             if (pl->m_player1) pl->m_player1->m_playerSpeed = chosenSpeed;
             if (pl->m_player2) pl->m_player2->m_playerSpeed = chosenSpeed;
         },
-        [](PlayLayer* pl, float) {
-            if (pl->m_player1) pl->m_player1->m_playerSpeed = chosenSpeed;
-            if (pl->m_player2) pl->m_player2->m_playerSpeed = chosenSpeed;
-        },
+        nullptr,
         [](PlayLayer* pl) {
+            if (EventManager::get().isResettingAttempt) return;
             if (pl->m_player1) pl->m_player1->m_playerSpeed = 0.9f;
             if (pl->m_player2) pl->m_player2->m_playerSpeed = 0.9f;
         }
@@ -164,11 +151,12 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
         "mirror_portal", "Mirror Portal", EventCategory::Player, 20.0f, always,
         [](PlayLayer* pl) {
             mirroredState = !pl->m_gameState.m_isFlipped;
-            pl->toggleFlipped(mirroredState, false);
+            pl->toggleFlipped(mirroredState, true);
         },
         nullptr,
         [](PlayLayer* pl) {
-            pl->toggleFlipped(!mirroredState, false);
+            if (EventManager::get().isResettingAttempt) return;
+            pl->toggleFlipped(!mirroredState, true);
         }
     });
 }
