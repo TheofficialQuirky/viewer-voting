@@ -153,15 +153,25 @@ void registerPlayerEvents(std::vector<ChaosEvent>& events) {
         }
     });
     events.push_back({
-        "mirror_portal", "Mirror Portal", EventCategory::Player, 20.0f, always,
+        "mirror_portal", "Mirror Portal", EventCategory::Player, 3.0f, always,
         [](PlayLayer* pl) {
             mirroredState = !pl->m_gameState.m_isFlipped;
-            pl->toggleFlipped(mirroredState, true);
+            pl->toggleFlipped(mirroredState, false);
         },
         nullptr,
         [](PlayLayer* pl) {
             if (EventManager::get().isResettingAttempt) return;
             pl->toggleFlipped(!mirroredState, true);
         }
+    });
+    events.push_back({
+        "instant_death_25", "25% Instant Death", EventCategory::Player, 3.0f, always,
+        [](PlayLayer* pl) {
+            if (pl && pl->m_player1 && utils::random::generate(0.0f, 1.0f) < 0.25f) {
+                pl->destroyPlayer(pl->m_player1, nullptr);
+            }
+        },
+        nullptr,
+        nullptr
     });
 }
