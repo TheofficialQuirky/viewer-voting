@@ -86,7 +86,8 @@ void EventManager::activateEvent(PlayLayer* pl, const ChaosEvent& ev) {
     safeModeTriggeredThisAttempt = true;
     lastEventId = ev.id;
     if (ev.onStart) ev.onStart(pl);
-    showEventBanner(pl, "Event: " + ev.name, ev.category);
+    showEventBanner(pl, "Event: " + ev.name, ev.category, false);
+    if (ev.duration <= 0.0f) return;
     for (auto& active : activeEvents) {
         if (active.event.id == ev.id) {
             active.remainingTime = ev.duration;
@@ -128,12 +129,10 @@ void EventManager::showEventBanner(PlayLayer* pl, const std::string& text, Event
     label->setID("chaos-banner"_spr);
     label->setScale(0.75f);
     label->setPosition({ winSize.width / 2.0f, winSize.height - 35.0f });
+    label->setOpacity(255);
     pl->addChild(label, 100);
-    if (isWarning) {
-        label->runAction(CCSequence::create(CCDelayTime::create(0.85f), CCFadeOut::create(0.15f), CCRemoveSelf::create(), nullptr));
-    } else {
-        label->setOpacity(0);
-        label->runAction(CCSequence::create(CCFadeIn::create(0.2f), CCDelayTime::create(2.5f), CCFadeOut::create(0.4f), CCRemoveSelf::create(), nullptr));
+    if (!isWarning) {
+        label->runAction(CCSequence::create(CCDelayTime::create(2.5f), CCFadeOut::create(0.4f), CCRemoveSelf::create(), nullptr));
     }
 }
 void EventManager::updateTimerHUD(PlayLayer* pl) {
