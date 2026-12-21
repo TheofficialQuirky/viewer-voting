@@ -16,16 +16,6 @@ static void spawnInvisiblePortal(PlayLayer* pl, int objectID) {
     }
     EventManager::get().spawnedObjects.push_back(obj);
 }
-static void spawnInvisiblePortal(PlayLayer* pl, int objectID) {
-    if (!pl || !pl->m_player1) return;
-    auto* obj = GameObject::createWithKey(objectID);
-    if (!obj) return;
-    obj->setPosition(pl->m_player1->getPosition() + CCPoint{ 8.0f, 0.0f });
-    obj->setOpacity(0);
-    obj->setVisible(false);
-    pl->addObject(obj);
-    EventManager::get().spawnedObjects.push_back(obj);
-}
 void registerPlayerEvents(std::vector<ChaosEvent>& events) {
     static float chosenGravity = 1.0f;
     static float chosenTimewarp = 1.0f;
