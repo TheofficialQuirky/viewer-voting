@@ -33,21 +33,25 @@ void EventManager::update(PlayLayer* pl, float dt) {
             break;
         }
     }
-    if (!camAngleOverridden && !isResettingAttempt) levelBaseline.cameraAngle = pl->m_gameState.m_cameraAngle;
-    if (!camOffsetOverridden && !isResettingAttempt) levelBaseline.cameraOffset = pl->m_gameState.m_cameraOffset;
-    if (!camZoomOverridden && !isResettingAttempt) levelBaseline.cameraZoom = pl->m_gameState.m_cameraZoom;
-    if (!timeWarpOverridden && !isResettingAttempt) levelBaseline.timeWarp = pl->m_gameState.m_timeWarp;
-    if (!anyVisualShader && !isResettingAttempt && pl->m_shaderLayer) {
-        levelBaseline.shaderState = pl->m_shaderLayer->m_state;
-        levelBaseline.hasShaderState = true;
-    }
     if (isResettingAttempt) {
         isResettingAttempt = false;
         if (!camAngleOverridden) pl->m_gameState.m_cameraAngle = levelBaseline.cameraAngle;
         if (!camOffsetOverridden) pl->m_gameState.m_cameraOffset = levelBaseline.cameraOffset;
         if (!camZoomOverridden) pl->m_gameState.m_cameraZoom = levelBaseline.cameraZoom;
         if (!timeWarpOverridden) pl->m_gameState.m_timeWarp = levelBaseline.timeWarp;
-        if (!anyVisualShader && pl->m_shaderLayer && levelBaseline.hasShaderState) pl->m_shaderLayer->m_state = levelBaseline.shaderState;
+        if (!anyVisualShader) {
+            if (pl->m_shaderLayer && levelBaseline.hasShaderState) pl->m_shaderLayer->m_state = levelBaseline.shaderState;
+            else resetAllShaders(pl);
+        }
+    } else {
+        if (!camAngleOverridden) levelBaseline.cameraAngle = pl->m_gameState.m_cameraAngle;
+        if (!camOffsetOverridden) levelBaseline.cameraOffset = pl->m_gameState.m_cameraOffset;
+        if (!camZoomOverridden) levelBaseline.cameraZoom = pl->m_gameState.m_cameraZoom;
+        if (!timeWarpOverridden) levelBaseline.timeWarp = pl->m_gameState.m_timeWarp;
+        if (!anyVisualShader && pl->m_shaderLayer) {
+            levelBaseline.shaderState = pl->m_shaderLayer->m_state;
+            levelBaseline.hasShaderState = true;
+        }
     }
     float realDt = (levelBaseline.timeWarp > 0.0f) ? (dt / levelBaseline.timeWarp) : dt;
     bool anyGameplayEffectActive = false;
@@ -92,6 +96,9 @@ void EventManager::update(PlayLayer* pl, float dt) {
             if (active.event.onUpdate) active.event.onUpdate(pl, realDt);
             if (active.event.id == "hide_player") hasHidePlayer = true;
         }
+    }
+    if (!anyVisualShader) {
+        resetAllShaders(pl);
     }
     if (!hasHidePlayer && pl->m_player1 && !pl->m_player1->isVisible()) {
         pl->m_player1->setVisible(true);
