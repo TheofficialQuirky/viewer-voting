@@ -1,6 +1,13 @@
+#include <Geode/Geode.hpp>
+#include <Geode/modify/PlayLayer.hpp>
+#include "eventmanager.hpp"
+using namespace geode::prelude;
+$on_mod(Loaded) {
+    EventManager::get().registerAllEvents();
+}
 class $modify(ChaosPlayLayer, PlayLayer) {
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
         EventManager::get().onLevelExit(this);
         return true;
     }
