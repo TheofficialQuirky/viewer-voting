@@ -18,8 +18,8 @@ static bool isEventActive(const std::vector<ActiveEvent>& list, const std::strin
 void EventManager::update(PlayLayer* pl, float dt) {
     if (!modEnabled || !pl) return;
     if (pl != trackedPlayLayer) {
-        trackedPlayLayer = pl;
         onLevelExit(pl);
+        trackedPlayLayer = pl;
     }
     if (pl->m_isPaused) return;
     bool camAngleOverridden = isEventActive(activeEvents, "rotate_camera") || isEventActive(activeEvents, "drunk_player");
@@ -33,13 +33,21 @@ void EventManager::update(PlayLayer* pl, float dt) {
             break;
         }
     }
-    if (!camAngleOverridden) levelBaseline.cameraAngle = pl->m_gameState.m_cameraAngle;
-    if (!camOffsetOverridden) levelBaseline.cameraOffset = pl->m_gameState.m_cameraOffset;
-    if (!camZoomOverridden) levelBaseline.cameraZoom = pl->m_gameState.m_cameraZoom;
-    if (!timeWarpOverridden) levelBaseline.timeWarp = pl->m_gameState.m_timeWarp;
-    if (!anyVisualShader && pl->m_shaderLayer) {
+    if (!camAngleOverridden && !isResettingAttempt) levelBaseline.cameraAngle = pl->m_gameState.m_cameraAngle;
+    if (!camOffsetOverridden && !isResettingAttempt) levelBaseline.cameraOffset = pl->m_gameState.m_cameraOffset;
+    if (!camZoomOverridden && !isResettingAttempt) levelBaseline.cameraZoom = pl->m_gameState.m_cameraZoom;
+    if (!timeWarpOverridden && !isResettingAttempt) levelBaseline.timeWarp = pl->m_gameState.m_timeWarp;
+    if (!anyVisualShader && !isResettingAttempt && pl->m_shaderLayer) {
         levelBaseline.shaderState = pl->m_shaderLayer->m_state;
         levelBaseline.hasShaderState = true;
+    }
+    if (isResettingAttempt) {
+        isResettingAttempt = false;
+        if (!camAngleOverridden) pl->m_gameState.m_cameraAngle = levelBaseline.cameraAngle;
+        if (!camOffsetOverridden) pl->m_gameState.m_cameraOffset = levelBaseline.cameraOffset;
+        if (!camZoomOverridden) pl->m_gameState.m_cameraZoom = levelBaseline.cameraZoom;
+        if (!timeWarpOverridden) pl->m_gameState.m_timeWarp = levelBaseline.timeWarp;
+        if (!anyVisualShader && pl->m_shaderLayer && levelBaseline.hasShaderState) pl->m_shaderLayer->m_state = levelBaseline.shaderState;
     }
     float realDt = (levelBaseline.timeWarp > 0.0f) ? (dt / levelBaseline.timeWarp) : dt;
     bool anyGameplayEffectActive = false;
@@ -148,7 +156,6 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
             activeEvents.erase(activeEvents.begin() + i);
         }
     }
-    isResettingAttempt = false;
     bool anyGameplayEffectActive = false;
     for (const auto& a : activeEvents) {
         if (!a.visualOnly) {
@@ -159,6 +166,7 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
     safeModeTriggeredThisAttempt = anyGameplayEffectActive;
 }
 void EventManager::onLevelExit(PlayLayer* pl) {
+    trackedPlayLayer = pl;
     isResettingAttempt = true;
     for (auto& active : activeEvents) {
         if (!active.visualOnly && active.event.onEnd) active.event.onEnd(pl);
