@@ -168,27 +168,20 @@ void EventManager::onAttemptReset(PlayLayer* pl) {
 void EventManager::onLevelExit(PlayLayer* pl) {
     trackedPlayLayer = pl;
     isResettingAttempt = true;
-    for (auto& active : activeEvents) {
-        if (!active.visualOnly && active.event.onEnd) active.event.onEnd(pl);
-    }
-    activeEvents.clear();
-    isResettingAttempt = false;
-    resetAllShaders(pl);
-    levelBaseline = LevelBaselineState{};
-    for (auto* obj : spawnedObjects) {
-        if (obj) {
-            obj->setOpacity(0);
-            obj->setVisible(false);
-            obj->setPosition({ -9999.0f, -9999.0f });
-        }
-    }
-    spawnedObjects.clear();
-    safeModeTriggeredThisAttempt = false;
-    currentCameraAngle = 0.0f;
     if (pl) {
+        for (auto& active : activeEvents) {
+            if (!active.visualOnly && active.event.onEnd) active.event.onEnd(pl);
+        }
+        resetAllShaders(pl);
         if (auto oldHud = pl->getChildByID("chaos-timer-hud"_spr)) oldHud->removeFromParent();
         if (auto oldBanner = pl->getChildByID("chaos-banner"_spr)) oldBanner->removeFromParent();
     }
+    activeEvents.clear();
+    spawnedObjects.clear();
+    isResettingAttempt = false;
+    levelBaseline = LevelBaselineState{};
+    safeModeTriggeredThisAttempt = false;
+    currentCameraAngle = 0.0f;
     offlineSpawnTimer = 5.0f;
     lastCountdownSecond = -1;
 }
