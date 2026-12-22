@@ -20,8 +20,8 @@ class $modify(ChaosPlayLayer, PlayLayer) {
         EventManager::get().onAttemptReset(this);
     }
     void onQuit() {
-        EventManager::get().onLevelExit(nullptr);
         PlayLayer::onQuit();
+        EventManager::get().onLevelExit(nullptr);
     }
     void levelComplete() {
         if (EventManager::get().safeModeTriggeredThisAttempt) {
